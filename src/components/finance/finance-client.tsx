@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Download, Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Download, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -220,6 +221,12 @@ export function FinanceClient({
             }}
             className="h-9 w-[160px]"
           />
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/documents">
+              <Receipt className="h-4 w-4" aria-hidden="true" />
+              Receipts
+            </Link>
+          </Button>
           <Button type="button" size="sm" onClick={openNewTx}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add transaction

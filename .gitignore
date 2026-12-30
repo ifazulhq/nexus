@@ -18,9 +18,9 @@ next-env.d.ts
 !.env.example
 
 # Local private file storage (dev uploads — never commit)
-storage/
-uploads/
-.nexus-storage/
+/storage/
+/uploads/
+/.nexus-storage/
 
 # Testing & coverage
 coverage/

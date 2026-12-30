@@ -103,6 +103,8 @@ model User {
   subscriptions           Subscription[]           @relation("SubscriptionOwner")
   savingsGoals            SavingsGoal[]            @relation("SavingsGoalOwner")
   savingsContributions    SavingsContribution[]    @relation("SavingsContributionOwner")
+  documents               Document[]               @relation("DocumentOwner")
+  receiptExtractions      ReceiptExtraction[]      @relation("ReceiptExtractionOwner")
 
   @@index([status])
   @@index([createdAt])
@@ -213,6 +215,9 @@ model Workspace {
   subscriptions        Subscription[]
   savingsGoals         SavingsGoal[]
   savingsContributions SavingsContribution[]
+  documents            Document[]
+  documentChunks       DocumentChunk[]
+  receiptExtractions   ReceiptExtraction[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -357,7 +362,8 @@ model Tag {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   taskTags  TaskTag[]
-  noteTags  NoteTag[]
+  noteTags     NoteTag[]
+  documentTags DocumentTag[]
 
   @@unique([workspaceId, name])
   @@index([workspaceId])
@@ -652,8 +658,9 @@ model Folder {
   workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   owner        User      @relation("FolderOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
   parentFolder Folder?   @relation("FolderHierarchy", fields: [parentFolderId], references: [id], onDelete: SetNull)
-  childFolders Folder[]  @relation("FolderHierarchy")
+  childFolders Folder[]   @relation("FolderHierarchy")
   notes        Note[]
+  documents    Document[]
 
   @@index([workspaceId, parentFolderId])
   @@index([workspaceId, name])
@@ -982,4 +989,125 @@ model SavingsContribution {
   @@index([savingsGoalId, occurredAt])
   @@index([workspaceId, ownerUserId])
   @@map("savings_contributions")
+}
+
+// =============================================================================
+// Phase B2 — Documents, Secure File Storage & Receipt Capture
+// =============================================================================
+
+enum DocumentProcessingStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ExtractedTextStatus {
+  PENDING
+  EXTRACTED
+  PARTIAL
+  UNAVAILABLE
+  OCR_REQUIRED
+  FAILED
+}
+
+enum ReceiptExtractionStatus {
+  PROPOSED
+  CONFIRMED
+  REJECTED
+}
+
+model Document {
+  id                  String                   @id @default(cuid())
+  workspaceId         String
+  ownerUserId         String
+  folderId            String?
+  originalName        String
+  mimeType            String
+  extension           String
+  sizeBytes           Int
+  storageDriver       String                   @default("local")
+  storageKey          String                   @unique
+  checksum            String
+  processingStatus    DocumentProcessingStatus @default(PENDING)
+  extractedTextStatus ExtractedTextStatus      @default(PENDING)
+  extractedText       String?
+  processingNote      String?
+  isReceipt           Boolean                  @default(false)
+  malwareScanStatus   String                   @default("NOT_CONFIGURED")
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  workspace          Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner              User                @relation("DocumentOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  folder             Folder?             @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  tags               DocumentTag[]
+  chunks             DocumentChunk[]
+  receiptExtractions ReceiptExtraction[]
+
+  @@index([workspaceId, ownerUserId, createdAt])
+  @@index([workspaceId, folderId])
+  @@index([workspaceId, isReceipt])
+  @@map("documents")
+}
+
+model DocumentTag {
+  documentId String
+  tagId      String
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, tagId])
+  @@index([tagId])
+  @@map("document_tags")
+}
+
+model DocumentChunk {
+  id            String   @id @default(cuid())
+  documentId    String
+  workspaceId   String
+  ownerUserId   String
+  chunkIndex    Int
+  content       String
+  tokenEstimate Int
+  sectionLabel  String?
+  createdAt     DateTime @default(now())
+
+  document  Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([workspaceId, ownerUserId])
+  @@map("document_chunks")
+}
+
+model ReceiptExtraction {
+  id                  String                  @id @default(cuid())
+  documentId          String
+  workspaceId         String
+  ownerUserId         String
+  transactionId       String?
+  provider            String                  @default("none_configured")
+  status              ReceiptExtractionStatus @default(PROPOSED)
+  confidence          Float?
+  proposedType        TransactionType         @default(EXPENSE)
+  proposedAmount      Decimal?                @db.Decimal(18, 4)
+  proposedCurrency    String                  @default("USD")
+  proposedMerchant    String?
+  proposedOccurredAt  DateTime?
+  proposedDescription String?
+  proposedCategoryId  String?
+  extractionNote      String?
+  reviewedAt          DateTime?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  document  Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("ReceiptExtractionOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, status])
+  @@index([documentId])
+  @@map("receipt_extractions")
 }

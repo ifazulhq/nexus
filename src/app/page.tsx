@@ -38,6 +38,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "Finance core, Decimal ledger, budgets, subscriptions, savings & CSV import/export",
     status: "Complete",
   },
+  {
+    phase: "Phase B2",
+    label: "Documents, private local/S3 storage, signed downloads, extraction & receipt review",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
@@ -89,9 +94,9 @@ export default async function HomePage() {
     {
       name: "Object Storage (Phase B2)",
       icon: <HardDrive className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />,
-      tone: "neutral" as StatusTone,
+      tone: "healthy" as StatusTone,
       label: capabilities.storageDriver === "s3" ? "S3 driver" : "Local private driver",
-      note: "Configured via STORAGE_DRIVER. Document uploads land in Phase B2.",
+      note: "Active via STORAGE_DRIVER with magic-byte checks, signed downloads, and receipt review.",
     },
     {
       name: "AI Providers (Phase B4)",

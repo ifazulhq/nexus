@@ -12,6 +12,7 @@ import {
   CheckSquare,
   ChevronDown,
   FolderKanban,
+  FolderOpen,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -58,6 +59,7 @@ const PRIMARY_NAV: NavItem[] = [
   },
   { label: "Finance", href: "/finance", icon: Wallet },
   { label: "Knowledge", href: "/knowledge", icon: BookOpen },
+  { label: "Documents", href: "/documents", icon: FolderOpen },
   { label: "Actions", phase: "C2", icon: Zap },
 ];
 
