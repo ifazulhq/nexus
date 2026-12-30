@@ -1,0 +1,106 @@
+{
+  "product": "NEXUS",
+  "version": "1.0",
+  "files": [
+    {
+      "path": "README.md",
+      "purpose": "Readme"
+    },
+    {
+      "path": "01_PRODUCT_REQUIREMENTS.md",
+      "purpose": "01 Product Requirements"
+    },
+    {
+      "path": "02_SCOPE_AND_RELEASES.md",
+      "purpose": "02 Scope And Releases"
+    },
+    {
+      "path": "03_UX_AND_DESIGN_SYSTEM.md",
+      "purpose": "03 Ux And Design System"
+    },
+    {
+      "path": "04_ARCHITECTURE.md",
+      "purpose": "04 Architecture"
+    },
+    {
+      "path": "05_REPOSITORY_AND_ENGINEERING_RULES.md",
+      "purpose": "05 Repository And Engineering Rules"
+    },
+    {
+      "path": "06_DATA_MODEL.md",
+      "purpose": "06 Data Model"
+    },
+    {
+      "path": "07_API_CONTRACTS.md",
+      "purpose": "07 Api Contracts"
+    },
+    {
+      "path": "08_AI_INTELLIGENCE.md",
+      "purpose": "08 Ai Intelligence"
+    },
+    {
+      "path": "09_AUTOPILOT_COMPUTER_USE.md",
+      "purpose": "09 Autopilot Computer Use"
+    },
+    {
+      "path": "10_DASHBOARD_AND_PRODUCTIVITY.md",
+      "purpose": "10 Dashboard And Productivity"
+    },
+    {
+      "path": "11_SCHEDULE_AND_NOTIFICATIONS.md",
+      "purpose": "11 Schedule And Notifications"
+    },
+    {
+      "path": "12_FINANCE_AND_SHOPPING.md",
+      "purpose": "12 Finance And Shopping"
+    },
+    {
+      "path": "13_KNOWLEDGE_CREATE_AND_SEARCH.md",
+      "purpose": "13 Knowledge Create And Search"
+    },
+    {
+      "path": "14_AUTOPILOT_AND_DESKTOP.md",
+      "purpose": "14 Autopilot And Desktop"
+    },
+    {
+      "path": "15_DAILY_LIFE_MODULES.md",
+      "purpose": "15 Daily Life Modules"
+    },
+    {
+      "path": "16_COMMUNICATION_VOICE_FAMILY.md",
+      "purpose": "16 Communication Voice Family"
+    },
+    {
+      "path": "17_PROTECT_BILLING_ANALYTICS.md",
+      "purpose": "17 Protect Billing Analytics"
+    },
+    {
+      "path": "18_SECURITY_PRIVACY_AND_SAFETY.md",
+      "purpose": "18 Security Privacy And Safety"
+    },
+    {
+      "path": "19_TESTING_ACCEPTANCE_AND_QA.md",
+      "purpose": "19 Testing Acceptance And Qa"
+    },
+    {
+      "path": "20_AGENT_EXECUTION_INSTRUCTIONS.md",
+      "purpose": "20 Agent Execution Instructions"
+    },
+    {
+      "path": "21_ONBOARDING_AND_USER_JOURNEYS.md",
+      "purpose": "21 Onboarding And User Journeys"
+    },
+    {
+      "path": "22_INTEGRATIONS_AND_PROVIDER_STRATEGY.md",
+      "purpose": "22 Integrations And Provider Strategy"
+    },
+    {
+      "path": "23_DESIGN_CONTENT_AND_ACCESSIBILITY.md",
+      "purpose": "23 Design Content And Accessibility"
+    },
+    {
+      "path": "24_RELEASE_CHECKLIST_AND_GLOSSARY.md",
+      "purpose": "24 Release Checklist And Glossary"
+    }
+  ]
+}
