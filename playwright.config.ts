@@ -33,17 +33,26 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: 1,
   reporter: "list",
+  globalTeardown: "./tests/e2e/global-teardown.ts",
   use: {
     baseURL,
     trace: "on-first-retry",
   },
   projects: [
     {
+      name: "setup",
+      testMatch: /auth\.setup\.ts/,
+    },
+    {
       name: "desktop-chromium",
+      testIgnore: /auth\.setup\.ts/,
+      dependencies: ["setup"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "mobile-chromium",
+      testIgnore: /auth\.setup\.ts/,
+      dependencies: ["setup"],
       use: { ...devices["Pixel 7"] },
     },
   ],
