@@ -45,8 +45,8 @@ NEXUS starts as a **modular monolith** with a clean separation between presentat
 | ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | —       | **Phase 0**  | Git repository, GitHub bootstrap, `.gitignore`, `.env.example`, root `README.md`                                                      | **Complete** |
 | **A**   | **Phase A1** | Next.js scaffold, strict TypeScript, Docker Compose (Postgres+Redis), Prisma, NEXUS Pearl design system & UI primitives, testing & CI | **Complete** |
-| A       | Phase A2     | Identity, auth, sessions, workspaces, RBAC guard, 9-step onboarding, responsive shell, settings basics                                | Next         |
-| A       | Phase A3     | Goals, milestones, tasks (subtasks, recurrence, views), habits (streaks, heatmap)                                                     | Planned      |
+| A       | **Phase A2** | Identity, auth, sessions, workspaces, RBAC guard, 9-step onboarding, responsive shell, settings basics                                | **Complete** |
+| A       | Phase A3     | Goals, milestones, tasks (subtasks, recurrence, views), habits (streaks, heatmap)                                                     | Next         |
 | A       | Phase A4     | Schedule, calendar (Day/Week/Month/Agenda, DST-safe), reminders, notifications centre                                                 | Planned      |
 | A       | Phase A5     | Knowledge base (folders, rich-text notes, autosave, version history, tags)                                                            | Planned      |
 | A       | Phase A6     | Home dashboard with persisted customizable widget layout & real-data briefing                                                         | Planned      |
@@ -80,13 +80,14 @@ NEXUS starts as a **modular monolith** with a clean separation between presentat
    ```bash
    pnpm install
    ```
-3. Start PostgreSQL 16 (`pgvector/pgvector:pg16`) and Redis 7 via Docker Compose:
+3. Start PostgreSQL 16 (`pgvector/pgvector:pg16`, mapped to host port `5433` by default to avoid clashing with an existing Postgres on `5432`) and Redis 7 via Docker Compose:
    ```bash
    docker compose up -d
    ```
-4. Generate Prisma client (and push/migrate schema once Phase A2 models land):
+4. Generate Prisma client and apply database migrations:
    ```bash
    pnpm db:generate
+   pnpm db:deploy
    ```
 5. Run the development server:
    ```bash

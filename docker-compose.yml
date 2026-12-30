@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: nexus_dev_password
       POSTGRES_DB: nexus
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - nexus_postgres_data:/var/lib/postgresql/data
       - ./prisma/init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro

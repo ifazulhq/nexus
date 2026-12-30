@@ -11,6 +11,10 @@ const serverEnvSchema = z.object({
   // Auth (Phase A2+)
   AUTH_SECRET: z.string().optional().default(""),
   AUTH_URL: z.string().optional().default(""),
+  GOOGLE_AUTH_CLIENT_ID: z.string().optional().default(""),
+  GOOGLE_AUTH_CLIENT_SECRET: z.string().optional().default(""),
+  MICROSOFT_AUTH_CLIENT_ID: z.string().optional().default(""),
+  MICROSOFT_AUTH_CLIENT_SECRET: z.string().optional().default(""),
 
   // Storage (Phase B2+)
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
@@ -75,6 +79,14 @@ export function getFeatureAvailability(env: ServerEnv = getServerEnv()) {
   return {
     databaseConfigured: env.DATABASE_URL.trim().length > 0,
     authConfigured: isNonPlaceholderSecret(env.AUTH_SECRET),
+    oauthProviders: {
+      google:
+        isNonPlaceholderSecret(env.GOOGLE_AUTH_CLIENT_ID) &&
+        isNonPlaceholderSecret(env.GOOGLE_AUTH_CLIENT_SECRET),
+      microsoft:
+        isNonPlaceholderSecret(env.MICROSOFT_AUTH_CLIENT_ID) &&
+        isNonPlaceholderSecret(env.MICROSOFT_AUTH_CLIENT_SECRET),
+    },
     aiConfigured: {
       gemini: isNonPlaceholderSecret(env.GEMINI_API_KEY),
       openai: isNonPlaceholderSecret(env.OPENAI_API_KEY),

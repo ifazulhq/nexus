@@ -54,6 +54,10 @@ export interface SystemHealthPayload {
   capabilities: {
     databaseConfigured: boolean;
     authConfigured: boolean;
+    oauthProviders: {
+      google: boolean;
+      microsoft: boolean;
+    };
     aiConfigured: {
       gemini: boolean;
       openai: boolean;

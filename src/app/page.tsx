@@ -1,5 +1,9 @@
+import Link from "next/link";
+import { headers } from "next/headers";
 import { checkDatabaseHealth } from "@/lib/db";
 import { getFeatureAvailability } from "@/lib/env";
+import { getAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge, type StatusTone } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +27,7 @@ const RELEASE_A_PHASES: PhaseRow[] = [
   {
     phase: "Phase A2",
     label: "Identity, auth, sessions, workspaces, onboarding & responsive shell",
-    status: "Planned",
+    status: "Complete",
   },
   { phase: "Phase A3", label: "Goals, milestones, tasks & habits", status: "Planned" },
   { phase: "Phase A4", label: "Schedule, calendar, reminders & notifications", status: "Planned" },
@@ -46,9 +50,12 @@ function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
 }
 
 export default async function HomePage() {
-  const [dbHealth, capabilities] = await Promise.all([
+  const [dbHealth, capabilities, session] = await Promise.all([
     checkDatabaseHealth(),
     Promise.resolve(getFeatureAvailability()),
+    getAuth()
+      .api.getSession({ headers: await headers() })
+      .catch(() => null),
   ]);
 
   const dbBadge = mapDbTone(dbHealth.status);
@@ -68,11 +75,11 @@ export default async function HomePage() {
           : "Start Docker Compose (docker compose up -d) and set DATABASE_URL in .env.",
     },
     {
-      name: "Authentication (Phase A2)",
+      name: "Authentication (Better Auth)",
       icon: <Lock className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />,
       tone: (capabilities.authConfigured ? "healthy" : "neutral") as StatusTone,
-      label: capabilities.authConfigured ? "Secret configured" : "Not configured",
-      note: "Auth.js sessions, registration, and workspace RBAC land in Phase A2.",
+      label: capabilities.authConfigured ? "Active" : "Not configured",
+      note: "Database-backed sessions, registration, recovery, and workspace RBAC are live.",
     },
     {
       name: "Object Storage (Phase B2)",
@@ -112,23 +119,43 @@ export default async function HomePage() {
   return (
     <main id="main-content" className="min-h-screen bg-[var(--background)]">
       <div className="mx-auto max-w-5xl px-6 py-12 sm:py-16">
-        <header className="flex flex-col gap-4 border-b border-[var(--border)] pb-8">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--accent-solid)]">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
+        <header className="flex flex-col gap-5 border-b border-[var(--border)] pb-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--accent-solid)]">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                NEXUS
+              </span>
+              <Badge variant="accent">Phase A2 Active</Badge>
             </div>
-            <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-              NEXUS
-            </span>
-            <Badge variant="accent">Phase A1 Foundation</Badge>
+
+            <div className="flex items-center gap-2">
+              {session?.user ? (
+                <Button asChild size="sm">
+                  <Link href="/overview">Open overview</Link>
+                </Button>
+              ) : (
+                <>
+                  <Button asChild variant="secondary" size="sm">
+                    <Link href="/sign-in">Sign in</Link>
+                  </Button>
+                  <Button asChild size="sm">
+                    <Link href="/register">Create account</Link>
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
+
           <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">
             Your Life. Connected. Intelligent.
           </h1>
           <p className="max-w-2xl text-base leading-relaxed text-[var(--text-secondary)]">
-            This repository is being built progressively, module by module, against the NEXUS Master
-            Specification v1.0. Every status indicator below reflects live server configuration—no
-            sample records or simulated integrations are shown.
+            A unified, privacy-conscious personal intelligence operating system built progressively
+            from the NEXUS Master Specification v1.0. Every status indicator below reflects live
+            server configuration—no sample records or simulated integrations are shown.
           </p>
         </header>
 
