@@ -46,8 +46,8 @@ NEXUS starts as a **modular monolith** with a clean separation between presentat
 | —       | **Phase 0**  | Git repository, GitHub bootstrap, `.gitignore`, `.env.example`, root `README.md`                                                      | **Complete** |
 | **A**   | **Phase A1** | Next.js scaffold, strict TypeScript, Docker Compose (Postgres+Redis), Prisma, NEXUS Pearl design system & UI primitives, testing & CI | **Complete** |
 | A       | **Phase A2** | Identity, auth, sessions, workspaces, RBAC guard, 9-step onboarding, responsive shell, settings basics                                | **Complete** |
-| A       | Phase A3     | Goals, milestones, tasks (subtasks, recurrence, views), habits (streaks, heatmap)                                                     | Next         |
-| A       | Phase A4     | Schedule, calendar (Day/Week/Month/Agenda, DST-safe), reminders, notifications centre                                                 | Planned      |
+| A       | **Phase A3** | Goals, milestones, tasks (subtasks, recurrence, views), habits (streaks, heatmap)                                                     | **Complete** |
+| A       | Phase A4     | Schedule, calendar (Day/Week/Month/Agenda, DST-safe), reminders, notifications centre                                                 | Next         |
 | A       | Phase A5     | Knowledge base (folders, rich-text notes, autosave, version history, tags)                                                            | Planned      |
 | A       | Phase A6     | Home dashboard with persisted customizable widget layout & real-data briefing                                                         | Planned      |
 | **B**   | Phase B1     | Finance (accounts, categories, Decimal ledger, budgets, subscriptions, savings goals, CSV import/export)                              | Planned      |

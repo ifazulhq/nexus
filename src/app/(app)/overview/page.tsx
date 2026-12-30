@@ -1,7 +1,16 @@
 import Link from "next/link";
-import { ArrowRight, FolderKanban, Shield, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  CheckSquare,
+  Flame,
+  FolderKanban,
+  Shield,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import { requirePageSession } from "@/lib/auth/guard";
 import { getMe, listUserSessions } from "@/domains/identity/service";
+import { getLocalDateString } from "@/lib/time/recurrence";
 import { db } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,24 +27,53 @@ export const dynamic = "force-dynamic";
 
 export default async function OverviewPage() {
   const session = await requirePageSession("/overview");
-  const [me, sessions, recentActivity] = await Promise.all([
+  const [me, sessions] = await Promise.all([
     getMe(session.userId),
     listUserSessions(session.userId, session.sessionId),
-    db.activityEvent.findMany({
-      where: {
-        actorUserId: session.userId,
-      },
-      select: {
-        id: true,
-        action: true,
-        entityType: true,
-        createdAt: true,
-        workspace: { select: { name: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 8,
-    }),
   ]);
+
+  const workspaceIds = me.memberships.map((m) => m.workspace.id);
+  const timezone = me.profile?.timezone ?? "UTC";
+  const todayLocal = getLocalDateString(new Date(), timezone);
+
+  const [openTasksCount, activeGoalsCount, habitsCompletedToday, recentActivity] =
+    await Promise.all([
+      db.task.count({
+        where: {
+          workspaceId: { in: workspaceIds },
+          archivedAt: null,
+          parentTaskId: null,
+          status: { notIn: ["DONE", "CANCELLED"] },
+        },
+      }),
+      db.goal.count({
+        where: {
+          workspaceId: { in: workspaceIds },
+          status: "ACTIVE",
+        },
+      }),
+      db.habitEntry.count({
+        where: {
+          habit: { workspaceId: { in: workspaceIds }, archivedAt: null },
+          localDate: todayLocal,
+          status: "COMPLETED",
+        },
+      }),
+      db.activityEvent.findMany({
+        where: {
+          actorUserId: session.userId,
+        },
+        select: {
+          id: true,
+          action: true,
+          entityType: true,
+          createdAt: true,
+          workspace: { select: { name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+      }),
+    ]);
 
   const onboardingDone = Boolean(me.profile?.onboardingCompletedAt);
   const displayName = me.profile?.displayName ?? me.name;
@@ -48,16 +86,18 @@ export default async function OverviewPage() {
             Welcome, {displayName}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Phase A2 identity, sessions, and workspace isolation are active. All metrics below come
-            directly from your database records.
+            Every figure below is computed directly from your persisted PostgreSQL records.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="secondary" size="sm">
-            <Link href="/workspaces">Manage workspaces</Link>
+            <Link href="/tasks">Open tasks</Link>
+          </Button>
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/goals">View goals</Link>
           </Button>
           <Button asChild variant="primary" size="sm">
-            <Link href="/settings">Settings & security</Link>
+            <Link href="/habits">Log habits</Link>
           </Button>
         </div>
       </div>
@@ -85,12 +125,24 @@ export default async function OverviewPage() {
         </Card>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Active workspaces"
-          value={String(me.memberships.length)}
-          detail="Strictly isolated via server-side membership checks"
-          icon={<FolderKanban className="h-4 w-4" aria-hidden="true" />}
+          label="Open tasks"
+          value={String(openTasksCount)}
+          detail="Active top-level tasks across your workspaces"
+          icon={<CheckSquare className="h-4 w-4" aria-hidden="true" />}
+        />
+        <StatCard
+          label="Active goals"
+          value={String(activeGoalsCount)}
+          detail="Tracked deterministically by milestones, tasks, or targets"
+          icon={<Target className="h-4 w-4" aria-hidden="true" />}
+        />
+        <StatCard
+          label="Habits today"
+          value={String(habitsCompletedToday)}
+          detail={`Logged for ${todayLocal} (${timezone})`}
+          icon={<Flame className="h-4 w-4" aria-hidden="true" />}
         />
         <StatCard
           label="Active sessions"
@@ -98,18 +150,21 @@ export default async function OverviewPage() {
           detail="Database-backed and immediately revocable"
           icon={<Shield className="h-4 w-4" aria-hidden="true" />}
         />
-        <StatCard
-          label="Timezone & locale"
-          value={me.profile?.timezone ?? "UTC"}
-          detail={`${me.profile?.locale ?? "en-US"} · ${me.profile?.timeFormat === "HOUR_12" ? "12-hour" : "24-hour"}`}
-        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Your workspaces</CardTitle>
-            <CardDescription>Personal and shared spaces you belong to.</CardDescription>
+          <CardHeader className="flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle>Your workspaces</CardTitle>
+              <CardDescription>Personal and shared spaces you belong to.</CardDescription>
+            </div>
+            <Button asChild variant="secondary" size="sm">
+              <Link href="/workspaces">
+                <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
+                Manage
+              </Link>
+            </Button>
           </CardHeader>
           <CardContent className="grid gap-2">
             {me.memberships.map((m) => (

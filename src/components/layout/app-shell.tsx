@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 interface NavItem {
   label: string;
   href?: string;
+  matchPrefixes?: string[];
   phase?: string;
   icon: React.ComponentType<{ className?: string }>;
 }
@@ -48,7 +49,12 @@ const PRIMARY_NAV: NavItem[] = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard },
   { label: "Intelligence", phase: "B4", icon: Bot },
   { label: "Schedule", phase: "A4", icon: Calendar },
-  { label: "Goals & Tasks", phase: "A3", icon: CheckSquare },
+  {
+    label: "Goals & Tasks",
+    href: "/tasks",
+    matchPrefixes: ["/tasks", "/goals", "/habits"],
+    icon: CheckSquare,
+  },
   { label: "Finance", phase: "B1", icon: Wallet },
   { label: "Knowledge", phase: "A5", icon: BookOpen },
   { label: "Actions", phase: "C2", icon: Zap },
@@ -94,9 +100,10 @@ function SidebarNavList({
     <ul className="grid gap-1">
       {items.map((item) => {
         const Icon = item.icon;
-        const active = item.href
-          ? pathname === item.href || pathname.startsWith(`${item.href}/`)
-          : false;
+        const prefixes = item.matchPrefixes ?? (item.href ? [item.href] : []);
+        const active = prefixes.some(
+          (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+        );
 
         if (!item.href) {
           return (
