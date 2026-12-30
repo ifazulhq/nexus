@@ -56,7 +56,7 @@ const PRIMARY_NAV: NavItem[] = [
     matchPrefixes: ["/tasks", "/goals", "/habits"],
     icon: CheckSquare,
   },
-  { label: "Finance", phase: "B1", icon: Wallet },
+  { label: "Finance", href: "/finance", icon: Wallet },
   { label: "Knowledge", href: "/knowledge", icon: BookOpen },
   { label: "Actions", phase: "C2", icon: Zap },
 ];

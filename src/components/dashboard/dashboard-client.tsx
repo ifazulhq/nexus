@@ -15,12 +15,15 @@ import {
   Flame,
   Maximize2,
   Minimize2,
+  Repeat,
   RotateCcw,
   Settings,
   SlidersHorizontal,
   Sparkles,
   Target,
+  Wallet,
 } from "lucide-react";
+import { formatMoney } from "@/lib/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,6 +87,25 @@ export interface DashboardSnapshotPayload {
       isPinned: boolean;
       snippet: string;
       updatedAt: string;
+    }>;
+    financeSnapshot: {
+      month: string;
+      currencySummaries: Array<{
+        currency: string;
+        income: string;
+        expense: string;
+        transfer: string;
+        net: string;
+      }>;
+      budgetAlertCount: number;
+    };
+    upcomingBills: Array<{
+      id: string;
+      name: string;
+      amount: string;
+      currency: string;
+      nextBillingDate: string;
+      daysUntil: number;
     }>;
     unreadCount: number;
     notifications: Array<{
@@ -611,6 +633,97 @@ export function DashboardClient({
           </Card>
         );
 
+      case "finance_snapshot":
+        return (
+          <Card key={widget.id} className={spanClass}>
+            <CardHeader className="flex-row items-center justify-between gap-2 pb-3">
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <Wallet className="h-4 w-4 text-[var(--accent-solid)]" aria-hidden="true" />
+                Finance snapshot ({data.financeSnapshot.month})
+              </CardTitle>
+              <Link
+                href="/finance"
+                className="text-xs font-medium text-[var(--accent-solid)] hover:underline"
+              >
+                Open finance
+              </Link>
+            </CardHeader>
+            <CardContent className="grid gap-2">
+              {data.financeSnapshot.budgetAlertCount > 0 ? (
+                <Badge variant="warning" className="w-fit">
+                  <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                  {data.financeSnapshot.budgetAlertCount} budget alert(s)
+                </Badge>
+              ) : null}
+              {data.financeSnapshot.currencySummaries.length === 0 ? (
+                <p className="text-xs text-[var(--text-secondary)]">
+                  No recorded entries this month. Not bank-synced.
+                </p>
+              ) : (
+                data.financeSnapshot.currencySummaries.map((cur) => (
+                  <div
+                    key={cur.currency}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] px-3 py-2 text-xs tabular-nums"
+                  >
+                    <span className="font-semibold text-[var(--text-primary)]">{cur.currency}</span>
+                    <span className="text-[var(--success-text)]">
+                      +{formatMoney(cur.income, cur.currency)}
+                    </span>
+                    <span className="text-[var(--text-secondary)]">
+                      −{formatMoney(cur.expense, cur.currency)}
+                    </span>
+                    <span className="font-mono font-semibold text-[var(--text-primary)]">
+                      Net {formatMoney(cur.net, cur.currency)}
+                    </span>
+                  </div>
+                ))
+              )}
+              <p className="text-[11px] text-[var(--text-tertiary)]">
+                Recorded manual/imported entries only — not bank-synced.
+              </p>
+            </CardContent>
+          </Card>
+        );
+
+      case "upcoming_bills":
+        return (
+          <Card key={widget.id} className={spanClass}>
+            <CardHeader className="flex-row items-center justify-between gap-2 pb-3">
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <Repeat className="h-4 w-4 text-[var(--accent-solid)]" aria-hidden="true" />
+                Upcoming bills (30 days)
+              </CardTitle>
+              <Link
+                href="/finance"
+                className="text-xs font-medium text-[var(--accent-solid)] hover:underline"
+              >
+                Subscriptions
+              </Link>
+            </CardHeader>
+            <CardContent className="grid gap-2">
+              {data.upcomingBills.length === 0 ? (
+                <p className="text-xs text-[var(--text-secondary)]">
+                  No subscription renewals due in the next 30 days.
+                </p>
+              ) : (
+                data.upcomingBills.map((bill) => (
+                  <div
+                    key={bill.id}
+                    className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] px-3 py-2 text-xs"
+                  >
+                    <span className="truncate font-medium text-[var(--text-primary)]">
+                      {bill.name}
+                    </span>
+                    <span className="shrink-0 font-mono text-[var(--text-secondary)] tabular-nums">
+                      {formatMoney(bill.amount, bill.currency)} · {bill.nextBillingDate}
+                    </span>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        );
+
       case "notifications":
         return (
           <Card key={widget.id} className={spanClass}>
@@ -701,6 +814,11 @@ export function DashboardClient({
               <Button asChild variant="secondary" size="sm">
                 <Link href="/knowledge">
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Knowledge
+                </Link>
+              </Button>
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/finance">
+                  <Wallet className="h-3.5 w-3.5" aria-hidden="true" /> Finance
                 </Link>
               </Button>
               <Button asChild variant="secondary" size="sm">

@@ -33,6 +33,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
   { phase: "Phase A4", label: "Schedule, calendar, reminders & notifications", status: "Complete" },
   { phase: "Phase A5", label: "Knowledge base: notes, folders & tags", status: "Complete" },
   { phase: "Phase A6", label: "Home dashboard & persisted widget layout", status: "Complete" },
+  {
+    phase: "Phase B1",
+    label: "Finance core, Decimal ledger, budgets, subscriptions, savings & CSV import/export",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {

@@ -2,6 +2,7 @@ import type { DeviceProfile, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getLocalDateString, getLocalDayBoundsUtc } from "@/lib/time/recurrence";
 import { listCalendarOccurrences } from "@/domains/calendar/service";
+import { getFinanceSummary } from "@/domains/finance/service";
 import { listGoals } from "@/domains/goals/service";
 import { listHabits } from "@/domains/habits/service";
 import { listNotes } from "@/domains/knowledge/service";
@@ -106,6 +107,7 @@ export async function getDashboardSnapshot(input: {
     calendar,
     reminders,
     notes,
+    financeSummary,
     notifications,
     recentActivity,
   ] = await Promise.all([
@@ -144,6 +146,7 @@ export async function getDashboardSnapshot(input: {
     }),
     listReminders({ workspaceId: input.workspaceId, userId: input.userId }),
     listNotes({ workspaceId: input.workspaceId, limit: 5 }),
+    getFinanceSummary({ workspaceId: input.workspaceId, ownerUserId: input.userId }),
     listNotifications({ userId: input.userId, unreadOnly: true }),
     db.activityEvent.findMany({
       where: { workspaceId: input.workspaceId },
@@ -249,6 +252,19 @@ export async function getDashboardSnapshot(input: {
         isPinned: n.isPinned,
         snippet: n.snippet,
         updatedAt: n.updatedAt,
+      })),
+      financeSnapshot: {
+        month: financeSummary.month,
+        currencySummaries: financeSummary.currencySummaries.slice(0, 3),
+        budgetAlertCount: financeSummary.budgetAlerts.length,
+      },
+      upcomingBills: financeSummary.upcomingRenewals.slice(0, 5).map((r) => ({
+        id: r.id,
+        name: r.name,
+        amount: r.amount,
+        currency: r.currency,
+        nextBillingDate: r.nextBillingDate,
+        daysUntil: r.daysUntil,
       })),
       unreadCount: notifications.unreadCount,
       notifications: notifications.items.slice(0, 5),

@@ -96,6 +96,13 @@ model User {
   ownedNotes              Note[]                   @relation("NoteOwner")
   noteVersions            NoteVersion[]            @relation("NoteVersionAuthor")
   dashboardLayouts        DashboardLayout[]
+  financialAccounts       FinancialAccount[]       @relation("FinancialAccountOwner")
+  transactions            Transaction[]            @relation("TransactionOwner")
+  importBatches           ImportBatch[]            @relation("ImportBatchOwner")
+  budgets                 Budget[]                 @relation("BudgetOwner")
+  subscriptions           Subscription[]           @relation("SubscriptionOwner")
+  savingsGoals            SavingsGoal[]            @relation("SavingsGoalOwner")
+  savingsContributions    SavingsContribution[]    @relation("SavingsContributionOwner")
 
   @@index([status])
   @@index([createdAt])
@@ -198,6 +205,14 @@ model Workspace {
   folders          Folder[]
   notes            Note[]
   dashboardLayouts DashboardLayout[]
+  financialAccounts    FinancialAccount[]
+  financeCategories    FinanceCategory[]
+  transactions         Transaction[]
+  importBatches        ImportBatch[]
+  budgets              Budget[]
+  subscriptions        Subscription[]
+  savingsGoals         SavingsGoal[]
+  savingsContributions SavingsContribution[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -724,4 +739,247 @@ model DashboardLayout {
   @@unique([userId, workspaceId, deviceProfile])
   @@index([workspaceId])
   @@map("dashboard_layouts")
+}
+
+// =============================================================================
+// Phase B1 — Finance Core, Budgets, Subscriptions, Savings Goals & CSV Imports
+// =============================================================================
+
+enum FinancialAccountType {
+  CHECKING
+  SAVINGS
+  CREDIT_CARD
+  CASH
+  INVESTMENT
+  OTHER
+}
+
+enum FinanceCategoryType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum TransactionSource {
+  MANUAL
+  CSV
+  OCR
+  INTEGRATION
+}
+
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+  YEARLY
+  CUSTOM
+}
+
+enum BillingFrequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLATION_PENDING
+  CANCELLED
+}
+
+enum SavingsGoalStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+  ARCHIVED
+}
+
+model FinancialAccount {
+  id             String               @id @default(cuid())
+  workspaceId    String
+  ownerUserId    String
+  name           String
+  type           FinancialAccountType @default(CHECKING)
+  currency       String               @default("USD")
+  openingBalance Decimal              @default(0) @db.Decimal(18, 4)
+  isArchived     Boolean              @default(false)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner        User          @relation("FinancialAccountOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([workspaceId, ownerUserId, isArchived])
+  @@map("financial_accounts")
+}
+
+model FinanceCategory {
+  id          String              @id @default(cuid())
+  workspaceId String
+  name        String
+  type        FinanceCategoryType
+  icon        String?
+  color       String?
+  isSystem    Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  transactions  Transaction[]
+  budgets       Budget[]
+  subscriptions Subscription[]
+
+  @@unique([workspaceId, name, type])
+  @@index([workspaceId, type])
+  @@map("finance_categories")
+}
+
+model ImportBatch {
+  id            String   @id @default(cuid())
+  workspaceId   String
+  ownerUserId   String
+  fileName      String
+  rowCount      Int
+  importedCount Int
+  skippedCount  Int
+  currency      String   @default("USD")
+  createdAt     DateTime @default(now())
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner        User          @relation("ImportBatchOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([workspaceId, ownerUserId, createdAt])
+  @@map("import_batches")
+}
+
+model Transaction {
+  id            String            @id @default(cuid())
+  workspaceId   String
+  ownerUserId   String
+  accountId     String?
+  categoryId    String?
+  importBatchId String?
+  type          TransactionType
+  amount        Decimal           @db.Decimal(18, 4)
+  currency      String            @default("USD")
+  merchant      String?
+  description   String?
+  occurredAt    DateTime
+  source        TransactionSource @default(MANUAL)
+  dedupeHash    String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner       User              @relation("TransactionOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  account     FinancialAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  category    FinanceCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  importBatch ImportBatch?      @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, ownerUserId, occurredAt])
+  @@index([workspaceId, categoryId])
+  @@index([workspaceId, ownerUserId, dedupeHash])
+  @@index([importBatchId])
+  @@map("transactions")
+}
+
+model Budget {
+  id             String       @id @default(cuid())
+  workspaceId    String
+  ownerUserId    String
+  categoryId     String?
+  name           String
+  amount         Decimal      @db.Decimal(18, 4)
+  currency       String       @default("USD")
+  period         BudgetPeriod @default(MONTHLY)
+  startDate      DateTime
+  endDate        DateTime?
+  alertThreshold Int          @default(80)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User             @relation("BudgetOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  category  FinanceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, ownerUserId, period])
+  @@index([workspaceId, categoryId])
+  @@map("budgets")
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  workspaceId        String
+  ownerUserId        String
+  categoryId         String?
+  name               String
+  amount             Decimal            @db.Decimal(18, 4)
+  currency           String             @default("USD")
+  billingFrequency   BillingFrequency   @default(MONTHLY)
+  nextBillingAt      DateTime
+  status             SubscriptionStatus @default(ACTIVE)
+  cancellationUrl    String?
+  reminderDaysBefore Int                @default(3)
+  reminderEnabled    Boolean            @default(true)
+  notes              String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User             @relation("SubscriptionOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  category  FinanceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, ownerUserId, nextBillingAt])
+  @@index([workspaceId, status])
+  @@map("subscriptions")
+}
+
+model SavingsGoal {
+  id            String            @id @default(cuid())
+  workspaceId   String
+  ownerUserId   String
+  title         String
+  targetAmount  Decimal           @db.Decimal(18, 4)
+  currentAmount Decimal           @default(0) @db.Decimal(18, 4)
+  currency      String            @default("USD")
+  targetDate    DateTime?
+  status        SavingsGoalStatus @default(ACTIVE)
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  workspace     Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner         User                  @relation("SavingsGoalOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  contributions SavingsContribution[]
+
+  @@index([workspaceId, ownerUserId, status])
+  @@map("savings_goals")
+}
+
+model SavingsContribution {
+  id            String   @id @default(cuid())
+  savingsGoalId String
+  workspaceId   String
+  ownerUserId   String
+  amount        Decimal  @db.Decimal(18, 4)
+  occurredAt    DateTime @default(now())
+  note          String?
+  createdAt     DateTime @default(now())
+
+  savingsGoal SavingsGoal @relation(fields: [savingsGoalId], references: [id], onDelete: Cascade)
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner       User        @relation("SavingsContributionOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([savingsGoalId, occurredAt])
+  @@index([workspaceId, ownerUserId])
+  @@map("savings_contributions")
 }

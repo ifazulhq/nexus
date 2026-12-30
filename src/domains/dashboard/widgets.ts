@@ -12,6 +12,8 @@ export const WIDGET_IDS = [
   "habit_tracker",
   "upcoming_reminders",
   "recent_notes",
+  "finance_snapshot",
+  "upcoming_bills",
   "notifications",
   "recent_activity",
   "quick_actions",
@@ -81,6 +83,16 @@ export const WIDGET_CATALOG: Record<
   recent_notes: {
     title: "Recent notes",
     description: "Pinned and recently updated notes.",
+    defaultSize: "compact",
+  },
+  finance_snapshot: {
+    title: "Finance snapshot",
+    description: "Recorded monthly income, expenses, net totals, and budget alerts.",
+    defaultSize: "compact",
+  },
+  upcoming_bills: {
+    title: "Upcoming bills",
+    description: "Subscriptions renewing within the next 30 days.",
     defaultSize: "compact",
   },
   notifications: {
