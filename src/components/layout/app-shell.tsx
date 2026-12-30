@@ -42,13 +42,14 @@ interface NavItem {
   href?: string;
   matchPrefixes?: string[];
   phase?: string;
+  badgeCount?: number;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const PRIMARY_NAV: NavItem[] = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard },
   { label: "Intelligence", phase: "B4", icon: Bot },
-  { label: "Schedule", phase: "A4", icon: Calendar },
+  { label: "Schedule", href: "/schedule", icon: Calendar },
   {
     label: "Goals & Tasks",
     href: "/tasks",
@@ -60,10 +61,10 @@ const PRIMARY_NAV: NavItem[] = [
   { label: "Actions", phase: "C2", icon: Zap },
 ];
 
-const SECONDARY_NAV: NavItem[] = [
+const SECONDARY_NAV_BASE: NavItem[] = [
   { label: "Workspaces", href: "/workspaces", icon: FolderKanban },
   { label: "Search", phase: "B3", icon: Search },
-  { label: "Notifications", phase: "A4", icon: Bell },
+  { label: "Notifications", href: "/notifications", icon: Bell },
   { label: "Integrations", phase: "C3", icon: Plug },
   { label: "Analytics", phase: "B5", icon: BarChart3 },
   { label: "Settings", href: "/settings", icon: Settings },
@@ -82,6 +83,7 @@ interface AppShellProps {
     email: string;
   };
   workspaces: AppShellWorkspace[];
+  unreadNotifications?: number;
   children: React.ReactNode;
 }
 
@@ -138,15 +140,22 @@ function SidebarNavList({
               title={collapsed ? item.label : undefined}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]",
+                "flex items-center justify-between gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]",
                 active
                   ? "bg-[var(--accent-soft)] text-[var(--accent-hover)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]",
                 collapsed && "justify-center px-0",
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {!collapsed ? <span>{item.label}</span> : null}
+              <span className="flex items-center gap-2.5">
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {!collapsed ? <span>{item.label}</span> : null}
+              </span>
+              {!collapsed && item.badgeCount && item.badgeCount > 0 ? (
+                <Badge variant="accent" className="px-1.5 py-0 text-[10px] tabular-nums">
+                  {item.badgeCount}
+                </Badge>
+              ) : null}
             </Link>
           </li>
         );
@@ -155,12 +164,20 @@ function SidebarNavList({
   );
 }
 
-export function AppShell({ user, workspaces, children }: AppShellProps) {
+export function AppShell({ user, workspaces, unreadNotifications = 0, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [activeWorkspaceId, setActiveWorkspaceId] = React.useState(workspaces[0]?.id ?? "");
+
+  const secondaryNav = React.useMemo(
+    () =>
+      SECONDARY_NAV_BASE.map((item) =>
+        item.href === "/notifications" ? { ...item, badgeCount: unreadNotifications } : item,
+      ),
+    [unreadNotifications],
+  );
 
   const activeWorkspace =
     workspaces.find((ws) => ws.id === activeWorkspaceId) ?? workspaces[0] ?? null;
@@ -237,7 +254,7 @@ export function AppShell({ user, workspaces, children }: AppShellProps) {
             {!collapsed ? (
               <p className="mb-2 px-2.5 text-xs font-medium text-[var(--text-tertiary)]">System</p>
             ) : null}
-            <SidebarNavList items={SECONDARY_NAV} pathname={pathname} collapsed={collapsed} />
+            <SidebarNavList items={secondaryNav} pathname={pathname} collapsed={collapsed} />
           </div>
         </nav>
       </aside>
@@ -265,7 +282,7 @@ export function AppShell({ user, workspaces, children }: AppShellProps) {
             />
             <div className="border-t border-[var(--border)] pt-4">
               <SidebarNavList
-                items={SECONDARY_NAV}
+                items={secondaryNav}
                 pathname={pathname}
                 collapsed={false}
                 onNavigate={() => setMobileOpen(false)}

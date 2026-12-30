@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Archive,
   Calendar as CalendarIcon,
+  CalendarPlus,
   Copy,
   Kanban,
   List,
@@ -148,6 +149,10 @@ export function TasksClient({
 
   const [subtaskDrafts, setSubtaskDrafts] = React.useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = React.useState<TaskItem | null>(null);
+  const [scheduleTarget, setScheduleTarget] = React.useState<TaskItem | null>(null);
+  const [scheduleStart, setScheduleStart] = React.useState("");
+  const [scheduleEnd, setScheduleEnd] = React.useState("");
+  const [isScheduling, setIsScheduling] = React.useState(false);
 
   const reloadTasks = React.useCallback(
     async (nextView: TaskView = view, nextSearch: string = search) => {
@@ -444,6 +449,48 @@ export function TasksClient({
     }
   }
 
+  function openScheduleDialog(task: TaskItem) {
+    const start = new Date();
+    start.setUTCMinutes(0, 0, 0);
+    start.setUTCHours(start.getUTCHours() + 1);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    setScheduleTarget(task);
+    setScheduleStart(start.toISOString().slice(0, 16));
+    setScheduleEnd(end.toISOString().slice(0, 16));
+    setError(null);
+  }
+
+  async function handleScheduleTask(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!scheduleTarget) return;
+    setIsScheduling(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/tasks/${scheduleTarget.id}/schedule`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          workspaceId,
+          startAt: new Date(`${scheduleStart}:00.000Z`).toISOString(),
+          endAt: new Date(`${scheduleEnd}:00.000Z`).toISOString(),
+          timezone,
+          reminderMinutesBefore: 10,
+        }),
+      });
+      const json = await response.json();
+      if (!response.ok) {
+        setError(json?.error?.message ?? "Unable to schedule time block.");
+        return;
+      }
+      setScheduleTarget(null);
+      setFeedback("Scheduled task as a focus block on your calendar.");
+    } catch {
+      setError("Network error while scheduling task.");
+    } finally {
+      setIsScheduling(false);
+    }
+  }
+
   function toggleSelection(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
@@ -516,6 +563,16 @@ export function TasksClient({
               title="Move due date to today"
             >
               Today
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Schedule ${task.title}`}
+              title="Convert to calendar block"
+              onClick={() => openScheduleDialog(task)}
+            >
+              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
             <Button
               type="button"
@@ -938,6 +995,51 @@ export function TasksClient({
               </Button>
               <Button type="submit" isLoading={isSaving}>
                 {editing ? "Save changes" : "Create task"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(scheduleTarget)}
+        onOpenChange={(open) => !open && setScheduleTarget(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Schedule focus block</DialogTitle>
+            <DialogDescription>
+              Create a linked calendar block for &ldquo;{scheduleTarget?.title}&rdquo; with a
+              10-minute reminder.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleScheduleTask} className="grid gap-4">
+            <div className="grid gap-1.5">
+              <Label htmlFor="sched-start">Start (UTC)</Label>
+              <Input
+                id="sched-start"
+                type="datetime-local"
+                required
+                value={scheduleStart}
+                onChange={(e) => setScheduleStart(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="sched-end">End (UTC)</Label>
+              <Input
+                id="sched-end"
+                type="datetime-local"
+                required
+                value={scheduleEnd}
+                onChange={(e) => setScheduleEnd(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={() => setScheduleTarget(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={isScheduling}>
+                Add to schedule
               </Button>
             </DialogFooter>
           </form>

@@ -85,9 +85,13 @@ model User {
   memberships     WorkspaceMember[]
   activityEvents  ActivityEvent[]   @relation("ActivityActor")
   auditLogs       AuditLog[]        @relation("AuditActor")
-  createdTasks    Task[]            @relation("TaskCreator")
-  createdGoals    Goal[]            @relation("GoalCreator")
-  createdHabits   Habit[]           @relation("HabitCreator")
+  createdTasks            Task[]                   @relation("TaskCreator")
+  createdGoals            Goal[]                   @relation("GoalCreator")
+  createdHabits           Habit[]                  @relation("HabitCreator")
+  createdEvents           CalendarEvent[]          @relation("EventCreator")
+  reminders               Reminder[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
 
   @@index([status])
   @@index([createdAt])
@@ -184,6 +188,9 @@ model Workspace {
   goals          Goal[]
   tasks          Task[]
   habits         Habit[]
+  calendarEvents CalendarEvent[]
+  reminders      Reminder[]
+  notifications  Notification[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -405,8 +412,9 @@ model Task {
   createdBy  User      @relation("TaskCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   parentTask Task?     @relation("TaskSubtasks", fields: [parentTaskId], references: [id], onDelete: Cascade)
   subtasks   Task[]    @relation("TaskSubtasks")
-  goal       Goal?     @relation(fields: [goalId], references: [id], onDelete: SetNull)
-  tags       TaskTag[]
+  goal           Goal?           @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  tags           TaskTag[]
+  calendarBlocks CalendarEvent[]
 
   @@index([workspaceId, status, dueAt])
   @@index([workspaceId, archivedAt, createdAt])
@@ -464,4 +472,143 @@ model HabitEntry {
   @@unique([habitId, localDate])
   @@index([habitId, localDate])
   @@map("habit_entries")
+}
+
+// =============================================================================
+// Phase A4 — Schedule, Calendar Events, Reminders & Notifications
+// =============================================================================
+
+enum CalendarEventSource {
+  NEXUS
+  INTEGRATION
+}
+
+enum CalendarEventStatus {
+  CONFIRMED
+  TENTATIVE
+  CANCELLED
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  SNOOZED
+  DISMISSED
+}
+
+enum NotificationCategory {
+  TASKS
+  SCHEDULE
+  GOALS
+  FINANCE
+  DOCUMENTS
+  WORKFLOWS
+  INTEGRATIONS
+  AGENT_RUNS
+  SECURITY
+  SHARED_WORKSPACE
+}
+
+model CalendarEvent {
+  id                 String              @id @default(cuid())
+  workspaceId        String
+  createdByUserId    String
+  title              String
+  description        String?
+  location           String?
+  category           String?
+  color              String?
+  startAt            DateTime
+  endAt              DateTime
+  timezone           String              @default("UTC")
+  isAllDay           Boolean             @default(false)
+  recurrenceRule     String?
+  source             CalendarEventSource @default(NEXUS)
+  externalProviderId String?
+  status             CalendarEventStatus @default(CONFIRMED)
+  taskId             String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User       @relation("EventCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  task      Task?      @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  reminders Reminder[]
+
+  @@index([workspaceId, startAt, endAt])
+  @@index([workspaceId, status])
+  @@index([taskId])
+  @@map("calendar_events")
+}
+
+model Reminder {
+  id                String         @id @default(cuid())
+  workspaceId       String
+  userId            String
+  eventId           String?
+  title             String
+  body              String?
+  dueAt             DateTime
+  timezone          String         @default("UTC")
+  recurrenceRule    String?
+  relatedEntityType String?
+  relatedEntityId   String?
+  channels          Json           @default("[\"in_app\"]")
+  status            ReminderStatus @default(PENDING)
+  snoozedUntil      DateTime?
+  sentAt            DateTime?
+  dismissedAt       DateTime?
+  idempotencyKey    String         @unique
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event     CalendarEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, status, dueAt])
+  @@index([userId, status, dueAt])
+  @@map("reminders")
+}
+
+model Notification {
+  id                String               @id @default(cuid())
+  workspaceId       String
+  userId            String
+  category          NotificationCategory
+  title             String
+  body              String?
+  relatedEntityType String?
+  relatedEntityId   String?
+  deepLink          String?
+  idempotencyKey    String?              @unique
+  readAt            DateTime?
+  dismissedAt       DateTime?
+  createdAt         DateTime             @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([workspaceId, createdAt])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id                String               @id @default(cuid())
+  userId            String
+  category          NotificationCategory
+  inAppEnabled      Boolean              @default(true)
+  emailEnabled      Boolean              @default(false)
+  pushEnabled       Boolean              @default(false)
+  quietHoursEnabled Boolean              @default(false)
+  quietHoursStart   String               @default("22:00")
+  quietHoursEnd     String               @default("07:00")
+  updatedAt         DateTime             @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+  @@index([userId])
+  @@map("notification_preferences")
 }
