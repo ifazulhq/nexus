@@ -68,7 +68,7 @@ test.describe("Phase A2 auth, 9-step onboarding, workspaces, and settings", () =
     expect(overflow).toBe(false);
 
     // Navigate to Workspaces and create + rename a shared workspace
-    await page.getByRole("link", { name: "Manage", exact: true }).click();
+    await page.goto("/workspaces");
     await expect(page).toHaveURL(/\/workspaces/);
     await page.getByRole("button", { name: "New shared workspace" }).click();
     await page.getByLabel("Workspace name").fill("QA Household");

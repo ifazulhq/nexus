@@ -95,6 +95,7 @@ model User {
   ownedFolders            Folder[]                 @relation("FolderOwner")
   ownedNotes              Note[]                   @relation("NoteOwner")
   noteVersions            NoteVersion[]            @relation("NoteVersionAuthor")
+  dashboardLayouts        DashboardLayout[]
 
   @@index([status])
   @@index([createdAt])
@@ -194,8 +195,9 @@ model Workspace {
   calendarEvents CalendarEvent[]
   reminders      Reminder[]
   notifications  Notification[]
-  folders        Folder[]
-  notes          Note[]
+  folders          Folder[]
+  notes            Note[]
+  dashboardLayouts DashboardLayout[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -695,4 +697,31 @@ model NoteTag {
   @@id([noteId, tagId])
   @@index([tagId])
   @@map("note_tags")
+}
+
+// =============================================================================
+// Phase A6 — Home Dashboard Layout Persistence
+// =============================================================================
+
+enum DeviceProfile {
+  DESKTOP
+  TABLET
+  MOBILE
+}
+
+model DashboardLayout {
+  id            String        @id @default(cuid())
+  userId        String
+  workspaceId   String
+  deviceProfile DeviceProfile @default(DESKTOP)
+  widgets       Json
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId, deviceProfile])
+  @@index([workspaceId])
+  @@map("dashboard_layouts")
 }

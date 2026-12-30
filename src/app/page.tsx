@@ -29,10 +29,10 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "Identity, auth, sessions, workspaces, onboarding & responsive shell",
     status: "Complete",
   },
-  { phase: "Phase A3", label: "Goals, milestones, tasks & habits", status: "Planned" },
-  { phase: "Phase A4", label: "Schedule, calendar, reminders & notifications", status: "Planned" },
-  { phase: "Phase A5", label: "Knowledge base: notes, folders & tags", status: "Planned" },
-  { phase: "Phase A6", label: "Home dashboard & persisted widget layout", status: "Planned" },
+  { phase: "Phase A3", label: "Goals, milestones, tasks & habits", status: "Complete" },
+  { phase: "Phase A4", label: "Schedule, calendar, reminders & notifications", status: "Complete" },
+  { phase: "Phase A5", label: "Knowledge base: notes, folders & tags", status: "Complete" },
+  { phase: "Phase A6", label: "Home dashboard & persisted widget layout", status: "Complete" },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
@@ -128,7 +128,7 @@ export default async function HomePage() {
               <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 NEXUS
               </span>
-              <Badge variant="accent">Phase A2 Active</Badge>
+              <Badge variant="success">Release A Complete</Badge>
             </div>
 
             <div className="flex items-center gap-2">

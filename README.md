@@ -49,8 +49,8 @@ NEXUS starts as a **modular monolith** with a clean separation between presentat
 | A       | **Phase A3** | Goals, milestones, tasks (subtasks, recurrence, views), habits (streaks, heatmap)                                                     | **Complete** |
 | A       | **Phase A4** | Schedule, calendar (Day/Week/Month/Agenda, DST-safe), reminders, notifications centre                                                 | **Complete** |
 | A       | **Phase A5** | Knowledge base (folders, rich-text notes, autosave, version history, tags)                                                            | **Complete** |
-| A       | Phase A6     | Home dashboard with persisted customizable widget layout & real-data briefing                                                         | Next         |
-| **B**   | Phase B1     | Finance (accounts, categories, Decimal ledger, budgets, subscriptions, savings goals, CSV import/export)                              | Planned      |
+| A       | **Phase A6** | Home dashboard with persisted customizable widget layout & real-data briefing                                                         | **Complete** |
+| **B**   | Phase B1     | Finance (accounts, categories, Decimal ledger, budgets, subscriptions, savings goals, CSV import/export)                              | Next         |
 | B       | Phase B2     | Documents, secure file storage adapter, text extraction, receipt OCR review                                                           | Planned      |
 | B       | Phase B3     | Universal search & Command Palette (`Ctrl/Cmd+K`)                                                                                     | Planned      |
 | B       | Phase B4     | AI Intelligence (Gemini/OpenAI adapters, streaming chat, access-filtered RAG, memory controls)                                        | Planned      |
