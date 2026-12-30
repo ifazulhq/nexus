@@ -53,8 +53,8 @@ NEXUS starts as a **modular monolith** with a clean separation between presentat
 | **B**   | **Phase B1** | Finance (accounts, categories, Decimal ledger, budgets, subscriptions, savings goals, CSV import/export)                              | **Complete** |
 | **B**   | **Phase B2** | Documents, secure file storage adapter, text extraction, receipt OCR review                                                           | **Complete** |
 | **B**   | **Phase B3** | Universal search & Command Palette (`Ctrl/Cmd+K`)                                                                                     | **Complete** |
-| B       | Phase B4     | AI Intelligence (Gemini/OpenAI adapters, streaming chat, access-filtered RAG, memory controls)                                        | Next         |
-| B       | Phase B5     | Analytics, full personal data export, account deletion & privacy hardening                                                            | Planned      |
+| **B**   | **Phase B4** | AI Intelligence (Gemini/OpenAI adapters, streaming chat, access-filtered RAG, memory controls)                                        | **Complete** |
+| B       | Phase B5     | Analytics, full personal data export, account deletion & privacy hardening                                                            | Next         |
 | **C**   | Phase C1     | AI planning, typed tool registry, risk evaluator, approvals & result verification                                                     | Planned      |
 | C       | Phase C2     | Background worker (`worker/`), Redis + BullMQ, versioned workflow engine & builder                                                    | Planned      |
 | C       | Phase C3     | Integrations hub, AES-256-GCM encrypted OAuth tokens, Google/Microsoft sync adapters                                                  | Planned      |

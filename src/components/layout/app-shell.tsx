@@ -50,7 +50,7 @@ interface NavItem {
 
 const PRIMARY_NAV: NavItem[] = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard },
-  { label: "Intelligence", phase: "B4", icon: Bot },
+  { label: "Intelligence", href: "/intelligence", icon: Bot },
   { label: "Schedule", href: "/schedule", icon: Calendar },
   {
     label: "Goals & Tasks",

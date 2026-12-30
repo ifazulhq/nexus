@@ -54,123 +54,158 @@ export async function searchWorkspace(input: UniversalSearchInput): Promise<{
     return true;
   };
 
-  const [tasks, goals, habits, events, reminders, transactions, subscriptions, notes, documents] =
-    await Promise.all([
-      shouldSearch("task")
-        ? db.task.findMany({
-            where: { workspaceId: input.workspaceId, archivedAt: null },
-            select: {
-              id: true,
-              title: true,
-              description: true,
-              status: true,
-              priority: true,
-              dueAt: true,
-              createdAt: true,
-            },
-            orderBy: { updatedAt: "desc" },
-            take: CANDIDATE_LIMIT_PER_DOMAIN,
-          })
-        : Promise.resolve([]),
-      shouldSearch("goal")
-        ? db.goal.findMany({
-            where: { workspaceId: input.workspaceId },
-            select: {
-              id: true,
-              title: true,
-              description: true,
-              category: true,
-              status: true,
-              targetDate: true,
-              createdAt: true,
-            },
-            orderBy: { updatedAt: "desc" },
-            take: CANDIDATE_LIMIT_PER_DOMAIN,
-          })
-        : Promise.resolve([]),
-      shouldSearch("habit")
-        ? db.habit.findMany({
-            where: { workspaceId: input.workspaceId, archivedAt: null },
-            select: { id: true, title: true, description: true, createdAt: true },
-            orderBy: { updatedAt: "desc" },
-            take: CANDIDATE_LIMIT_PER_DOMAIN,
-          })
-        : Promise.resolve([]),
-      shouldSearch("event")
-        ? db.calendarEvent.findMany({
-            where: { workspaceId: input.workspaceId },
-            select: {
-              id: true,
-              title: true,
-              description: true,
-              location: true,
-              category: true,
-              startAt: true,
-            },
-            orderBy: { startAt: "desc" },
-            take: CANDIDATE_LIMIT_PER_DOMAIN,
-          })
-        : Promise.resolve([]),
-      shouldSearch("reminder")
-        ? db.reminder.findMany({
-            where: { workspaceId: input.workspaceId, userId: input.userId },
-            select: { id: true, title: true, body: true, dueAt: true, status: true },
-            orderBy: { dueAt: "desc" },
-            take: CANDIDATE_LIMIT_PER_DOMAIN,
-          })
-        : Promise.resolve([]),
-      shouldSearch("transaction")
-        ? db.transaction.findMany({
-            where: { workspaceId: input.workspaceId, ownerUserId: input.userId },
-            include: { category: { select: { name: true } } },
-            orderBy: { occurredAt: "desc" },
-            take: CANDIDATE_LIMIT_PER_DOMAIN,
-          })
-        : Promise.resolve([]),
-      shouldSearch("subscription")
-        ? db.subscription.findMany({
-            where: { workspaceId: input.workspaceId, ownerUserId: input.userId },
-            include: { category: { select: { name: true } } },
-            orderBy: { nextBillingAt: "asc" },
-            take: CANDIDATE_LIMIT_PER_DOMAIN,
-          })
-        : Promise.resolve([]),
-      shouldSearch("note")
-        ? db.note.findMany({
-            where: {
-              workspaceId: input.workspaceId,
-              archivedAt: null,
-              ...(input.folderId ? { folderId: input.folderId } : {}),
-            },
-            select: {
-              id: true,
-              title: true,
-              plainTextIndex: true,
-              updatedAt: true,
-            },
-            orderBy: { updatedAt: "desc" },
-            take: CANDIDATE_LIMIT_PER_DOMAIN,
-          })
-        : Promise.resolve([]),
-      shouldSearch("document")
-        ? db.document.findMany({
-            where: {
-              workspaceId: input.workspaceId,
-              ownerUserId: input.userId,
-              ...(input.folderId ? { folderId: input.folderId } : {}),
-            },
-            select: {
-              id: true,
-              originalName: true,
-              mimeType: true,
-              extractedText: true,
-              createdAt: true,
-            },
-            orderBy: { createdAt: "desc" },
-            take: CANDIDATE_LIMIT_PER_DOMAIN,
-          })
-        : Promise.resolve([]),
-    ]);
+  const [
+    tasks,
+    goals,
+    habits,
+    events,
+    reminders,
+    transactions,
+    subscriptions,
+    notes,
+    documents,
+    conversations,
+    memories,
+  ] = await Promise.all([
+    shouldSearch("task")
+      ? db.task.findMany({
+          where: { workspaceId: input.workspaceId, archivedAt: null },
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            status: true,
+            priority: true,
+            dueAt: true,
+            createdAt: true,
+          },
+          orderBy: { updatedAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("goal")
+      ? db.goal.findMany({
+          where: { workspaceId: input.workspaceId },
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            category: true,
+            status: true,
+            targetDate: true,
+            createdAt: true,
+          },
+          orderBy: { updatedAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("habit")
+      ? db.habit.findMany({
+          where: { workspaceId: input.workspaceId, archivedAt: null },
+          select: { id: true, title: true, description: true, createdAt: true },
+          orderBy: { updatedAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("event")
+      ? db.calendarEvent.findMany({
+          where: { workspaceId: input.workspaceId },
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            location: true,
+            category: true,
+            startAt: true,
+          },
+          orderBy: { startAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("reminder")
+      ? db.reminder.findMany({
+          where: { workspaceId: input.workspaceId, userId: input.userId },
+          select: { id: true, title: true, body: true, dueAt: true, status: true },
+          orderBy: { dueAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("transaction")
+      ? db.transaction.findMany({
+          where: { workspaceId: input.workspaceId, ownerUserId: input.userId },
+          include: { category: { select: { name: true } } },
+          orderBy: { occurredAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("subscription")
+      ? db.subscription.findMany({
+          where: { workspaceId: input.workspaceId, ownerUserId: input.userId },
+          include: { category: { select: { name: true } } },
+          orderBy: { nextBillingAt: "asc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("note")
+      ? db.note.findMany({
+          where: {
+            workspaceId: input.workspaceId,
+            archivedAt: null,
+            ...(input.folderId ? { folderId: input.folderId } : {}),
+          },
+          select: {
+            id: true,
+            title: true,
+            plainTextIndex: true,
+            updatedAt: true,
+          },
+          orderBy: { updatedAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("document")
+      ? db.document.findMany({
+          where: {
+            workspaceId: input.workspaceId,
+            ownerUserId: input.userId,
+            ...(input.folderId ? { folderId: input.folderId } : {}),
+          },
+          select: {
+            id: true,
+            originalName: true,
+            mimeType: true,
+            extractedText: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("conversation")
+      ? db.aIConversation.findMany({
+          where: {
+            workspaceId: input.workspaceId,
+            userId: input.userId,
+            status: "ACTIVE",
+          },
+          select: { id: true, title: true, updatedAt: true },
+          orderBy: { updatedAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+    shouldSearch("memory")
+      ? db.memory.findMany({
+          where: {
+            userId: input.userId,
+            status: "ACTIVE",
+            OR: [{ workspaceId: input.workspaceId }, { workspaceId: null }],
+          },
+          select: { id: true, type: true, content: true, updatedAt: true },
+          orderBy: { updatedAt: "desc" },
+          take: CANDIDATE_LIMIT_PER_DOMAIN,
+        })
+      : Promise.resolve([]),
+  ]);
 
   const candidates: SearchResultItem[] = [];
 
@@ -255,6 +290,12 @@ export async function searchWorkspace(input: UniversalSearchInput): Promise<{
       `${d.mimeType} ${d.extractedText ?? ""}`.trim(),
       d.createdAt,
     );
+  }
+  for (const c of conversations) {
+    pushIfMatch("conversation", c.id, c.title, "", c.updatedAt);
+  }
+  for (const m of memories) {
+    pushIfMatch("memory", m.id, `Memory (${m.type})`, m.content, m.updatedAt);
   }
 
   candidates.sort((a, b) => {

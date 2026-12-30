@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Bell,
   BookOpen,
+  Bot,
   Calendar,
   CheckSquare,
   Clock,
@@ -50,6 +51,13 @@ const MODULE_ITEMS: PaletteItem[] = [
     href: "/overview",
     group: "navigate",
     icon: <LayoutDashboard className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "nav-intelligence",
+    label: "Intelligence (AI Chat & Memory)",
+    href: "/intelligence",
+    group: "navigate",
+    icon: <Bot className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "nav-search",
@@ -458,7 +466,7 @@ export function CommandPalette({
 
         <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2 text-[11px] text-[var(--text-secondary)]">
           <span>↑↓ navigate · Enter open · Esc close</span>
-          <span>Semantic AI search arrives in Phase B4</span>
+          <span>Ask AI available in /intelligence</span>
         </div>
       </DialogContent>
     </Dialog>

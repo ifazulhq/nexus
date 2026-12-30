@@ -48,6 +48,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "Universal search & Command Palette (Ctrl/Cmd+K) with pre-display access filtering",
     status: "Complete",
   },
+  {
+    phase: "Phase B4",
+    label: "AI Intelligence (Gemini/OpenAI adapters, streaming chat, RAG & explicit memory)",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {

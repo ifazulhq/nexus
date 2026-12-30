@@ -10,6 +10,8 @@ export const SEARCH_ENTITY_TYPES = [
   "subscription",
   "note",
   "document",
+  "conversation",
+  "memory",
 ] as const;
 
 export type SearchEntityType = (typeof SEARCH_ENTITY_TYPES)[number];
@@ -51,4 +53,6 @@ export const SEARCH_TYPE_META: Record<
   subscription: { label: "Subscription", source: "Finance", href: "/finance" },
   note: { label: "Note", source: "Knowledge", href: "/knowledge" },
   document: { label: "Document", source: "Documents", href: "/documents" },
+  conversation: { label: "Conversation", source: "Intelligence", href: "/intelligence" },
+  memory: { label: "Memory", source: "Memory", href: "/intelligence" },
 };
