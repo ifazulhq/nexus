@@ -43,6 +43,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "Documents, private local/S3 storage, signed downloads, extraction & receipt review",
     status: "Complete",
   },
+  {
+    phase: "Phase B3",
+    label: "Universal search & Command Palette (Ctrl/Cmd+K) with pre-display access filtering",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {

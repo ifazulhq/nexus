@@ -9,7 +9,10 @@ export interface MalwareScanResult {
  * Pluggable malware-scan hook interface.
  * Honestly reports NOT_CONFIGURED when no antivirus engine is wired; never fakes a CLEAN verdict.
  */
-export async function scanBufferForMalware(_buffer: Buffer, _mimeType: string): Promise<MalwareScanResult> {
+export async function scanBufferForMalware(
+  _buffer: Buffer,
+  _mimeType: string,
+): Promise<MalwareScanResult> {
   return {
     status: "NOT_CONFIGURED",
     note: "No antivirus scanner configured on this environment.",

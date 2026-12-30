@@ -54,9 +54,7 @@ export class S3StorageAdapter implements StorageAdapter {
 
   async get(key: string): Promise<Buffer> {
     const safeKey = assertSafeStorageKey(key);
-    const out = await this.client.send(
-      new GetObjectCommand({ Bucket: this.bucket, Key: safeKey }),
-    );
+    const out = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: safeKey }));
     if (!out.Body) {
       throw new AppError("NOT_FOUND", "Stored object body is empty.", 404);
     }

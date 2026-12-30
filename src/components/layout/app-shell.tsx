@@ -36,6 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CommandPalette } from "@/components/search/command-palette";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -65,7 +66,7 @@ const PRIMARY_NAV: NavItem[] = [
 
 const SECONDARY_NAV_BASE: NavItem[] = [
   { label: "Workspaces", href: "/workspaces", icon: FolderKanban },
-  { label: "Search", phase: "B3", icon: Search },
+  { label: "Search", href: "/search", icon: Search },
   { label: "Notifications", href: "/notifications", icon: Bell },
   { label: "Integrations", phase: "C3", icon: Plug },
   { label: "Analytics", phase: "B5", icon: BarChart3 },
@@ -171,6 +172,7 @@ export function AppShell({ user, workspaces, unreadNotifications = 0, children }
   const router = useRouter();
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [activeWorkspaceId, setActiveWorkspaceId] = React.useState(workspaces[0]?.id ?? "");
 
   const secondaryNav = React.useMemo(
@@ -346,6 +348,21 @@ export function AppShell({ user, workspaces, unreadNotifications = 0, children }
           </div>
 
           <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              aria-label="Open command palette"
+              onClick={() => setPaletteOpen(true)}
+              className="gap-2"
+            >
+              <Search className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+              <span className="hidden text-xs text-[var(--text-secondary)] sm:inline">Search</span>
+              <kbd className="hidden rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1 font-mono text-[10px] text-[var(--text-tertiary)] md:inline">
+                Ctrl K
+              </kbd>
+            </Button>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="ghost" size="sm" className="max-w-[200px]">
@@ -383,6 +400,12 @@ export function AppShell({ user, workspaces, unreadNotifications = 0, children }
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        workspaceId={activeWorkspace?.id}
+      />
     </div>
   );
 }
