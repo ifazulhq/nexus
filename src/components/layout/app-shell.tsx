@@ -57,7 +57,7 @@ const PRIMARY_NAV: NavItem[] = [
     icon: CheckSquare,
   },
   { label: "Finance", phase: "B1", icon: Wallet },
-  { label: "Knowledge", phase: "A5", icon: BookOpen },
+  { label: "Knowledge", href: "/knowledge", icon: BookOpen },
   { label: "Actions", phase: "C2", icon: Zap },
 ];
 
