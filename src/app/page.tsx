@@ -1,0 +1,222 @@
+import { checkDatabaseHealth } from "@/lib/db";
+import { getFeatureAvailability } from "@/lib/env";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusBadge, type StatusTone } from "@/components/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
+import { Bot, Database, HardDrive, Lock, Mail, Server, ShieldCheck, Sparkles } from "lucide-react";
+
+export const dynamic = "force-dynamic";
+
+interface PhaseRow {
+  phase: string;
+  label: string;
+  status: "Complete" | "Active" | "Planned";
+}
+
+const RELEASE_A_PHASES: PhaseRow[] = [
+  { phase: "Phase 0", label: "Git & GitHub repository bootstrap", status: "Complete" },
+  {
+    phase: "Phase A1",
+    label: "App scaffold, Docker Postgres/Redis, Prisma, NEXUS Pearl design system & CI",
+    status: "Complete",
+  },
+  {
+    phase: "Phase A2",
+    label: "Identity, auth, sessions, workspaces, onboarding & responsive shell",
+    status: "Planned",
+  },
+  { phase: "Phase A3", label: "Goals, milestones, tasks & habits", status: "Planned" },
+  { phase: "Phase A4", label: "Schedule, calendar, reminders & notifications", status: "Planned" },
+  { phase: "Phase A5", label: "Knowledge base: notes, folders & tags", status: "Planned" },
+  { phase: "Phase A6", label: "Home dashboard & persisted widget layout", status: "Planned" },
+];
+
+function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
+  tone: StatusTone;
+  label: string;
+} {
+  switch (status) {
+    case "healthy":
+      return { tone: "healthy", label: "Connected" };
+    case "unconfigured":
+      return { tone: "neutral", label: "Not configured" };
+    case "unreachable":
+      return { tone: "warning", label: "Unreachable" };
+  }
+}
+
+export default async function HomePage() {
+  const [dbHealth, capabilities] = await Promise.all([
+    checkDatabaseHealth(),
+    Promise.resolve(getFeatureAvailability()),
+  ]);
+
+  const dbBadge = mapDbTone(dbHealth.status);
+
+  const systemRows = [
+    {
+      name: "PostgreSQL (pgvector ready)",
+      icon: <Database className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />,
+      tone: dbBadge.tone,
+      label:
+        dbHealth.latencyMs !== undefined
+          ? `${dbBadge.label} (${dbHealth.latencyMs} ms)`
+          : dbBadge.label,
+      note:
+        dbHealth.status === "healthy"
+          ? "Live SELECT 1 health check succeeded."
+          : "Start Docker Compose (docker compose up -d) and set DATABASE_URL in .env.",
+    },
+    {
+      name: "Authentication (Phase A2)",
+      icon: <Lock className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />,
+      tone: (capabilities.authConfigured ? "healthy" : "neutral") as StatusTone,
+      label: capabilities.authConfigured ? "Secret configured" : "Not configured",
+      note: "Auth.js sessions, registration, and workspace RBAC land in Phase A2.",
+    },
+    {
+      name: "Object Storage (Phase B2)",
+      icon: <HardDrive className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />,
+      tone: "neutral" as StatusTone,
+      label: capabilities.storageDriver === "s3" ? "S3 driver" : "Local private driver",
+      note: "Configured via STORAGE_DRIVER. Document uploads land in Phase B2.",
+    },
+    {
+      name: "AI Providers (Phase B4)",
+      icon: <Bot className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />,
+      tone: (capabilities.aiConfigured.gemini || capabilities.aiConfigured.openai
+        ? "healthy"
+        : "neutral") as StatusTone,
+      label:
+        capabilities.aiConfigured.gemini || capabilities.aiConfigured.openai
+          ? "Key configured"
+          : "Not configured",
+      note: "Gemini & OpenAI adapters remain optional; core modules work without AI.",
+    },
+    {
+      name: "Redis Worker Queue (Phase C2)",
+      icon: <Server className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />,
+      tone: (capabilities.redisConfigured ? "healthy" : "neutral") as StatusTone,
+      label: capabilities.redisConfigured ? "URL configured" : "Not configured",
+      note: "BullMQ background jobs launch in Phase C2.",
+    },
+    {
+      name: "Email Delivery (Optional)",
+      icon: <Mail className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />,
+      tone: (capabilities.emailConfigured ? "healthy" : "neutral") as StatusTone,
+      label: capabilities.emailConfigured ? "Configured" : "In-app only",
+      note: "Resend/SMTP adapter is optional; in-app notifications work locally.",
+    },
+  ];
+
+  return (
+    <main id="main-content" className="min-h-screen bg-[var(--background)]">
+      <div className="mx-auto max-w-5xl px-6 py-12 sm:py-16">
+        <header className="flex flex-col gap-4 border-b border-[var(--border)] pb-8">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--accent-solid)]">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+              NEXUS
+            </span>
+            <Badge variant="accent">Phase A1 Foundation</Badge>
+          </div>
+          <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+            Your Life. Connected. Intelligent.
+          </h1>
+          <p className="max-w-2xl text-base leading-relaxed text-[var(--text-secondary)]">
+            This repository is being built progressively, module by module, against the NEXUS Master
+            Specification v1.0. Every status indicator below reflects live server configuration—no
+            sample records or simulated integrations are shown.
+          </p>
+        </header>
+
+        <section aria-labelledby="system-status-heading" className="mt-10">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2
+                id="system-status-heading"
+                className="text-lg font-semibold text-[var(--text-primary)]"
+              >
+                Live environment readiness
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)]">
+                Read directly from server environment checks and{" "}
+                <code className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-primary)]">
+                  /api/health
+                </code>
+                .
+              </p>
+            </div>
+            <StatusBadge
+              tone={dbHealth.status === "healthy" ? "healthy" : "warning"}
+              label={dbHealth.status === "healthy" ? "System ready" : "Database setup pending"}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {systemRows.map((row) => (
+              <Card key={row.name} className="flex flex-col justify-between">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      {row.icon}
+                      <CardTitle className="text-sm font-medium">{row.name}</CardTitle>
+                    </div>
+                  </div>
+                  <div className="pt-1">
+                    <StatusBadge tone={row.tone} label={row.label} />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription className="text-xs leading-relaxed">{row.note}</CardDescription>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="roadmap-heading" className="mt-12">
+          <div className="mb-4 flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-[var(--accent-solid)]" aria-hidden="true" />
+            <h2 id="roadmap-heading" className="text-lg font-semibold text-[var(--text-primary)]">
+              Release A delivery progress
+            </h2>
+          </div>
+          <Card>
+            <ul className="divide-y divide-[var(--border)]">
+              {RELEASE_A_PHASES.map((item) => (
+                <li
+                  key={item.phase}
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+                >
+                  <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+                    <span className="font-mono text-xs font-medium text-[var(--text-secondary)]">
+                      {item.phase}
+                    </span>
+                    <span className="text-sm text-[var(--text-primary)]">{item.label}</span>
+                  </div>
+                  <StatusBadge
+                    tone={
+                      item.status === "Complete"
+                        ? "healthy"
+                        : item.status === "Active"
+                          ? "warning"
+                          : "neutral"
+                    }
+                    label={item.status}
+                  />
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <p className="mt-3 text-xs text-[var(--text-secondary)]">
+            Full specification roadmap covers Releases A–E (24 product modules). Future routes are
+            intentionally absent until their phase is implemented and verified.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}

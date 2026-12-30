@@ -1,0 +1,74 @@
+/**
+ * NEXUS Pearl Design System — Semantic Colour & Layout Tokens
+ * Authoritative source: NEXUS_Master_Specification/03_UX_AND_DESIGN_SYSTEM.md
+ *
+ * Accessibility notes (WCAG 2.2 AA):
+ * - --accent (#526DF5) is preserved for brand borders, icons, and accents.
+ * - --accent-solid (#3F5BE4) and --accent-hover (#314BD1) are derived darker blues
+ *   for white-text primary buttons so contrast exceeds 5.1:1.
+ * - --danger (#C93B3B) and --danger-hover (#AE2F2F) achieve >= 5.2:1 with white text.
+ * - --text-secondary-strong (#5B6270) achieves >= 6.0:1 on white for small body/metadata.
+ */
+
+:root {
+  /* Core Surfaces */
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f7f8fa;
+  --surface-muted: #f1f3f6;
+
+  /* Typography Ink */
+  --text-primary: #17191f;
+  --text-secondary: #5b6270;
+  --text-secondary-pearl: #777e8c;
+  --text-tertiary: #6c7380;
+  --text-tertiary-pearl: #9aa1ad;
+  --text-inverse: #ffffff;
+
+  /* Borders */
+  --border: #e8ebf0;
+  --border-strong: #d9dee7;
+
+  /* Brand & AI Accents */
+  --accent: #526df5;
+  --accent-solid: #3f5be4;
+  --accent-hover: #314bd1;
+  --accent-soft: #eef2ff;
+  --ai-violet: #a78bfa;
+  --ai-violet-text: #6d28d9;
+  --ai-violet-soft: #f5f3ff;
+
+  /* Semantic Status */
+  --success: #16a68a;
+  --success-text: #0f7662;
+  --success-soft: #ecfdf8;
+  --warning: #e6a23c;
+  --warning-text: #945d0e;
+  --warning-soft: #fff8eb;
+  --danger: #c93b3b;
+  --danger-hover: #ae2f2f;
+  --danger-soft: #fef2f2;
+
+  /* Focus Ring */
+  --focus-ring: #3f5be4;
+
+  /* Radii & Shadows */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --shadow-xs: 0 1px 2px rgba(23, 25, 31, 0.04);
+  --shadow-sm: 0 2px 6px rgba(23, 25, 31, 0.06);
+  --shadow-md: 0 10px 30px rgba(23, 25, 31, 0.08);
+  --shadow-overlay: 0 20px 50px rgba(23, 25, 31, 0.14);
+
+  /* Layout Dimensions */
+  --sidebar-width: 252px;
+  --header-height: 60px;
+
+  /* Motion (150–250 ms micro-interactions) */
+  --motion-fast: 150ms;
+  --motion-normal: 200ms;
+  --motion-slow: 250ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

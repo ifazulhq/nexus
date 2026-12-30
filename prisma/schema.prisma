@@ -1,0 +1,20 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+// Phase A1 keeps the schema intentionally minimal.
+// Identity & Workspace models land in Phase A2; domain models land module by module.
+model SystemHealthCheck {
+  id        String   @id @default(cuid())
+  checkedAt DateTime @default(now())
+  note      String?
+
+  @@map("system_health_checks")
+}

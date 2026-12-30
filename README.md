@@ -41,49 +41,68 @@ NEXUS starts as a **modular monolith** with a clean separation between presentat
 
 ## Implementation Roadmap & Status
 
-| Release | Phase | Scope | Status |
-|---|---|---|---|
-| — | **Phase 0** | Git repository, GitHub bootstrap, `.gitignore`, `.env.example`, root `README.md` | **Complete** |
-| **A** | **Phase A1** | Next.js scaffold, strict TypeScript, Docker Compose (Postgres+Redis), Prisma, NEXUS Pearl design system & UI primitives, testing & CI | **In Progress** |
-| A | Phase A2 | Identity, auth, sessions, workspaces, RBAC guard, 9-step onboarding, responsive shell, settings basics | Planned |
-| A | Phase A3 | Goals, milestones, tasks (subtasks, recurrence, views), habits (streaks, heatmap) | Planned |
-| A | Phase A4 | Schedule, calendar (Day/Week/Month/Agenda, DST-safe), reminders, notifications centre | Planned |
-| A | Phase A5 | Knowledge base (folders, rich-text notes, autosave, version history, tags) | Planned |
-| A | Phase A6 | Home dashboard with persisted customizable widget layout & real-data briefing | Planned |
-| **B** | Phase B1 | Finance (accounts, categories, Decimal ledger, budgets, subscriptions, savings goals, CSV import/export) | Planned |
-| B | Phase B2 | Documents, secure file storage adapter, text extraction, receipt OCR review | Planned |
-| B | Phase B3 | Universal search & Command Palette (`Ctrl/Cmd+K`) | Planned |
-| B | Phase B4 | AI Intelligence (Gemini/OpenAI adapters, streaming chat, access-filtered RAG, memory controls) | Planned |
-| B | Phase B5 | Analytics, full personal data export, account deletion & privacy hardening | Planned |
-| **C** | Phase C1 | AI planning, typed tool registry, risk evaluator, approvals & result verification | Planned |
-| C | Phase C2 | Background worker (`worker/`), Redis + BullMQ, versioned workflow engine & builder | Planned |
-| C | Phase C3 | Integrations hub, AES-256-GCM encrypted OAuth tokens, Google/Microsoft sync adapters | Planned |
-| C | Phase C4 | Create Studio (9 artifact categories) & proactive insights | Planned |
-| **D** | Phase D1 | Family & shared spaces (invitations, roles, revocation, strict personal isolation) | Planned |
-| D | Phase D2 | Shopping (lists, templates, sourced comparisons, price watch, warranties) | Planned |
-| D | Phase D3 | Travel, Home/Household & Life Admin (deadline/renewal radar) | Planned |
-| D | Phase D4 | Learning (spaced-repetition flashcards, quizzes) & Wellness (private tracking, non-diagnostic) | Planned |
-| D | Phase D5 | Communication manager (drafts & approved send) & Voice interface | Planned |
-| D | Phase D6 | Protect (digital safety), Billing (Free/Pro), Ops Admin & PWA | Planned |
-| **E** | Phase E1 | Autopilot orchestrator, browser agent & scoped file agent | Planned |
-| E | Phase E2 | Local desktop companion (`desktop-companion/`) | Planned |
+| Release | Phase        | Scope                                                                                                                                 | Status       |
+| ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| —       | **Phase 0**  | Git repository, GitHub bootstrap, `.gitignore`, `.env.example`, root `README.md`                                                      | **Complete** |
+| **A**   | **Phase A1** | Next.js scaffold, strict TypeScript, Docker Compose (Postgres+Redis), Prisma, NEXUS Pearl design system & UI primitives, testing & CI | **Complete** |
+| A       | Phase A2     | Identity, auth, sessions, workspaces, RBAC guard, 9-step onboarding, responsive shell, settings basics                                | Next         |
+| A       | Phase A3     | Goals, milestones, tasks (subtasks, recurrence, views), habits (streaks, heatmap)                                                     | Planned      |
+| A       | Phase A4     | Schedule, calendar (Day/Week/Month/Agenda, DST-safe), reminders, notifications centre                                                 | Planned      |
+| A       | Phase A5     | Knowledge base (folders, rich-text notes, autosave, version history, tags)                                                            | Planned      |
+| A       | Phase A6     | Home dashboard with persisted customizable widget layout & real-data briefing                                                         | Planned      |
+| **B**   | Phase B1     | Finance (accounts, categories, Decimal ledger, budgets, subscriptions, savings goals, CSV import/export)                              | Planned      |
+| B       | Phase B2     | Documents, secure file storage adapter, text extraction, receipt OCR review                                                           | Planned      |
+| B       | Phase B3     | Universal search & Command Palette (`Ctrl/Cmd+K`)                                                                                     | Planned      |
+| B       | Phase B4     | AI Intelligence (Gemini/OpenAI adapters, streaming chat, access-filtered RAG, memory controls)                                        | Planned      |
+| B       | Phase B5     | Analytics, full personal data export, account deletion & privacy hardening                                                            | Planned      |
+| **C**   | Phase C1     | AI planning, typed tool registry, risk evaluator, approvals & result verification                                                     | Planned      |
+| C       | Phase C2     | Background worker (`worker/`), Redis + BullMQ, versioned workflow engine & builder                                                    | Planned      |
+| C       | Phase C3     | Integrations hub, AES-256-GCM encrypted OAuth tokens, Google/Microsoft sync adapters                                                  | Planned      |
+| C       | Phase C4     | Create Studio (9 artifact categories) & proactive insights                                                                            | Planned      |
+| **D**   | Phase D1     | Family & shared spaces (invitations, roles, revocation, strict personal isolation)                                                    | Planned      |
+| D       | Phase D2     | Shopping (lists, templates, sourced comparisons, price watch, warranties)                                                             | Planned      |
+| D       | Phase D3     | Travel, Home/Household & Life Admin (deadline/renewal radar)                                                                          | Planned      |
+| D       | Phase D4     | Learning (spaced-repetition flashcards, quizzes) & Wellness (private tracking, non-diagnostic)                                        | Planned      |
+| D       | Phase D5     | Communication manager (drafts & approved send) & Voice interface                                                                      | Planned      |
+| D       | Phase D6     | Protect (digital safety), Billing (Free/Pro), Ops Admin & PWA                                                                         | Planned      |
+| **E**   | Phase E1     | Autopilot orchestrator, browser agent & scoped file agent                                                                             | Planned      |
+| E       | Phase E2     | Local desktop companion (`desktop-companion/`)                                                                                        | Planned      |
 
 ---
 
-## Local Setup (Updated as Phases Land)
+## Local Setup
 
 1. Copy `.env.example` to `.env`:
    ```bash
    cp .env.example .env
    ```
-2. Install dependencies (available starting Phase A1):
+2. Install dependencies:
    ```bash
    pnpm install
    ```
-3. Start PostgreSQL + Redis via Docker Compose (available starting Phase A1):
+3. Start PostgreSQL 16 (`pgvector/pgvector:pg16`) and Redis 7 via Docker Compose:
    ```bash
    docker compose up -d
    ```
+4. Generate Prisma client (and push/migrate schema once Phase A2 models land):
+   ```bash
+   pnpm db:generate
+   ```
+5. Run the development server:
+   ```bash
+   pnpm dev
+   ```
+6. Run quality checks:
+   ```bash
+   pnpm lint
+   pnpm typecheck
+   pnpm format:check
+   pnpm test
+   pnpm build
+   pnpm test:e2e
+   ```
+
+> Tip: Playwright downloads Chromium once via `pnpm exec playwright install chromium`. On Windows with Docker Desktop, ensure Docker Desktop is running before running `docker compose up -d`. Without `DATABASE_URL`, `/api/health` honestly returns HTTP `503` with `checks.database.status: "unconfigured"`.
 
 ---
 
