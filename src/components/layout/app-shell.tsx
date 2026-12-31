@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Activity,
   BarChart3,
   Bell,
   BookOpen,
@@ -12,6 +13,7 @@ import {
   CheckSquare,
   ChevronDown,
   Compass,
+  CreditCard,
   FilePlus2,
   FolderKanban,
   FolderOpen,
@@ -27,6 +29,7 @@ import {
   Plug,
   Search,
   Settings,
+  ShieldAlert,
   ShoppingBag,
   Sparkles,
   Wallet,
@@ -84,6 +87,9 @@ const SECONDARY_NAV_BASE: NavItem[] = [
   { label: "Notifications", href: "/notifications", icon: Bell },
   { label: "Integrations", href: "/integrations", icon: Plug },
   { label: "Analytics", href: "/analytics", icon: BarChart3 },
+  { label: "Protect", href: "/protect", icon: ShieldAlert },
+  { label: "Billing", href: "/billing", icon: CreditCard },
+  { label: "Ops Admin", href: "/admin", icon: Activity },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 
