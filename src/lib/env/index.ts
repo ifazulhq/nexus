@@ -52,6 +52,12 @@ const serverEnvSchema = z.object({
 
   // Observability (Optional)
   SENTRY_DSN: z.string().optional().default(""),
+
+  // Billing & Ops Admin (Phase D6, optional)
+  STRIPE_SECRET_KEY: z.string().optional().default(""),
+  STRIPE_WEBHOOK_SECRET: z.string().optional().default(""),
+  STRIPE_PRO_PRICE_ID: z.string().optional().default(""),
+  OPS_ADMIN_EMAILS: z.string().optional().default(""),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -107,5 +113,8 @@ export function getFeatureAvailability(env: ServerEnv = getServerEnv()) {
         isNonPlaceholderSecret(env.MICROSOFT_INTEGRATION_CLIENT_ID) &&
         isNonPlaceholderSecret(env.MICROSOFT_INTEGRATION_CLIENT_SECRET),
     },
+    stripeConfigured: isNonPlaceholderSecret(env.STRIPE_SECRET_KEY),
+    stripeWebhookConfigured: isNonPlaceholderSecret(env.STRIPE_WEBHOOK_SECRET),
+    opsAdminConfigured: env.OPS_ADMIN_EMAILS.trim().length > 0,
   };
 }
