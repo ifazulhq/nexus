@@ -80,12 +80,18 @@ const RELEASE_A_PHASES: PhaseRow[] = [
   },
   {
     phase: "Phase D1",
-    label: "Family & shared spaces (invitations, role matrix, revocation, ownership transfer & SSE)",
+    label:
+      "Family & shared spaces (invitations, role matrix, revocation, ownership transfer & SSE)",
     status: "Complete",
   },
   {
     phase: "Phase D2",
     label: "Shopping (lists, templates, wishlist, price watches, warranties & return reminders)",
+    status: "Complete",
+  },
+  {
+    phase: "Phase D3",
+    label: "Travel, Home/Household & private Life Admin deadline/renewal radar",
     status: "Complete",
   },
 ];
@@ -183,7 +189,7 @@ export default async function HomePage() {
               <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 NEXUS
               </span>
-              <Badge variant="success">Release D · D2 Active</Badge>
+              <Badge variant="success">Release D · D3 Active</Badge>
             </div>
 
             <div className="flex items-center gap-2">

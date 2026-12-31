@@ -126,6 +126,10 @@ model User {
   productWatches          ProductWatch[]           @relation("ProductWatchOwner")
   warrantyRecords         WarrantyRecord[]         @relation("WarrantyOwner")
   returnReminders         ReturnReminder[]         @relation("ReturnReminderOwner")
+  trips                   Trip[]                   @relation("TripOwner")
+  householdTasks          HouseholdTask[]          @relation("HouseholdTaskCreator")
+  importantDocRecords     ImportantDocumentRecord[] @relation("ImportantDocOwner")
+  lifeObligations         LifeObligation[]         @relation("LifeObligationOwner")
 
   @@index([status])
   @@index([createdAt])
@@ -257,6 +261,13 @@ model Workspace {
   productWatches         ProductWatch[]
   warrantyRecords        WarrantyRecord[]
   returnReminders        ReturnReminder[]
+  trips                  Trip[]
+  householdTasks         HouseholdTask[]
+  groceryItems           GroceryItem[]
+  maintenanceRecords     MaintenanceRecord[]
+  householdBills         HouseholdBill[]
+  importantDocRecords    ImportantDocumentRecord[]
+  lifeObligations        LifeObligation[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -2033,4 +2044,183 @@ model ReturnReminder {
 
   @@index([workspaceId, ownerUserId, status, returnByAt])
   @@map("return_reminders")
+}
+
+// =============================================================================
+// Phase D3 — Travel, Home/Household & Life Admin
+// =============================================================================
+
+enum ObligationCategory {
+  INSURANCE
+  VEHICLE
+  ID_PASSPORT
+  LICENCE
+  WARRANTY
+  TAX_LEGAL
+  OTHER
+}
+
+enum ObligationStatus {
+  UPCOMING
+  IN_PROGRESS
+  USER_MARKED_COMPLETE
+}
+
+model Trip {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  ownerUserId  String
+  title        String
+  destination  String
+  timezone     String   @default("UTC")
+  startDate    DateTime
+  endDate      DateTime
+  travelers    Json     @default("[]")
+  budgetAmount Decimal? @db.Decimal(18, 4)
+  currency     String   @default("USD")
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace      Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner          User              @relation("TripOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  itineraryItems ItineraryItem[]
+  packingItems   PackingListItem[]
+
+  @@index([workspaceId, startDate])
+  @@map("trips")
+}
+
+model ItineraryItem {
+  id        String   @id @default(cuid())
+  tripId    String
+  dayNumber Int      @default(1)
+  title     String
+  location  String?
+  startAt   DateTime?
+  notes     String?
+  source    String   @default("user_entered")
+  createdAt DateTime @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, dayNumber])
+  @@map("itinerary_items")
+}
+
+model PackingListItem {
+  id        String   @id @default(cuid())
+  tripId    String
+  label     String
+  packed    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, packed])
+  @@map("packing_list_items")
+}
+
+model HouseholdTask {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  createdByUserId String
+  title           String
+  assigneeName    String?
+  dueAt           DateTime?
+  completed       Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User      @relation("HouseholdTaskCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, completed])
+  @@map("household_tasks")
+}
+
+model GroceryItem {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  quantity    String   @default("1")
+  purchased   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, purchased])
+  @@map("grocery_items")
+}
+
+model MaintenanceRecord {
+  id          String    @id @default(cuid())
+  workspaceId String
+  assetName   String
+  taskSummary String
+  nextDueAt   DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, nextDueAt])
+  @@map("maintenance_records")
+}
+
+model HouseholdBill {
+  id          String    @id @default(cuid())
+  workspaceId String
+  title       String
+  amount      Decimal   @db.Decimal(18, 4)
+  currency    String    @default("USD")
+  dueAt       DateTime
+  paid        Boolean   @default(false)
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, paid, dueAt])
+  @@map("household_bills")
+}
+
+model ImportantDocumentRecord {
+  id          String    @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  title       String
+  category    ObligationCategory @default(OTHER)
+  referenceNo String?
+  issuer      String?
+  expiresAt   DateTime?
+  documentId  String?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("ImportantDocOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, expiresAt])
+  @@map("important_document_records")
+}
+
+model LifeObligation {
+  id          String             @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  title       String
+  category    ObligationCategory @default(OTHER)
+  dueAt       DateTime
+  status      ObligationStatus   @default(UPCOMING)
+  notes       String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("LifeObligationOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, status, dueAt])
+  @@map("life_obligations")
 }
