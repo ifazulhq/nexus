@@ -64,8 +64,8 @@ NEXUS starts as a **modular monolith** with a clean separation between presentat
 | D       | **Phase D3** | Travel, Home/Household & Life Admin (deadline/renewal radar)                                                                          | **Complete** |
 | D       | **Phase D4** | Learning (spaced-repetition flashcards, quizzes) & Wellness (private tracking, non-diagnostic)                                        | **Complete** |
 | D       | **Phase D5** | Communication manager (drafts & approved send) & Voice interface                                                                      | **Complete** |
-| D       | Phase D6     | Protect (digital safety), Billing (Free/Pro), Ops Admin & PWA                                                                         | Next         |
-| **E**   | Phase E1     | Autopilot orchestrator, browser agent & scoped file agent                                                                             | Planned      |
+| D       | **Phase D6** | Protect (digital safety), Billing (Free/Pro), Ops Admin & PWA                                                                         | **Complete** |
+| **E**   | Phase E1     | Autopilot orchestrator, browser agent & scoped file agent                                                                             | Next         |
 | E       | Phase E2     | Local desktop companion (`desktop-companion/`)                                                                                        | Planned      |
 
 ---

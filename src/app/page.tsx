@@ -104,6 +104,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "Communication Manager (hash-gated drafts, Gmail metadata search) & Voice console",
     status: "Complete",
   },
+  {
+    phase: "Phase D6",
+    label: "Protect (safety heuristics), Billing (Free/Pro + Stripe webhooks), Ops Admin & PWA",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
@@ -199,7 +204,7 @@ export default async function HomePage() {
               <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 NEXUS
               </span>
-              <Badge variant="success">Release D · D5 Active</Badge>
+              <Badge variant="success">Release D Complete</Badge>
             </div>
 
             <div className="flex items-center gap-2">
