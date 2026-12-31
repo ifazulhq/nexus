@@ -142,6 +142,10 @@ model User {
   mealEntries             MealEntry[]              @relation("MealEntryOwner")
   wellnessGoals           WellnessGoal[]           @relation("WellnessGoalOwner")
   wellnessAppointments    WellnessAppointment[]    @relation("WellnessAppointmentOwner")
+  communicationDrafts     CommunicationDraft[]     @relation("CommunicationDraftOwner")
+  communicationFollowUps  CommunicationFollowUp[]  @relation("CommunicationFollowUpOwner")
+  communicationContacts   CommunicationContact[]   @relation("CommunicationContactOwner")
+  voiceTranscripts        VoiceTranscript[]        @relation("VoiceTranscriptOwner")
 
   @@index([status])
   @@index([createdAt])
@@ -291,6 +295,10 @@ model Workspace {
   mealEntries            MealEntry[]
   wellnessGoals          WellnessGoal[]
   wellnessAppointments   WellnessAppointment[]
+  communicationDrafts    CommunicationDraft[]
+  communicationFollowUps CommunicationFollowUp[]
+  communicationContacts  CommunicationContact[]
+  voiceTranscripts       VoiceTranscript[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -2516,4 +2524,126 @@ model WellnessAppointment {
 
   @@index([workspaceId, ownerUserId, scheduledAt])
   @@map("wellness_appointments")
+}
+
+// =============================================================================
+// Phase D5 — Communication Manager & Voice (strictly private per owner)
+// =============================================================================
+
+enum DraftStatus {
+  DRAFT
+  PENDING_APPROVAL
+  SENT
+  SEND_BLOCKED_SCOPE
+  CANCELLED
+}
+
+enum VoiceTranscriptStatus {
+  RECORDED
+  AWAITING_APPROVAL
+  CONFIRMED
+  DISMISSED
+}
+
+enum VoiceRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model CommunicationDraft {
+  id                    String      @id @default(cuid())
+  workspaceId           String
+  ownerUserId           String
+  provider              String      @default("manual")
+  connectionId          String?
+  externalThreadId      String?
+  externalMessageRef    String?
+  toAddress             String
+  subject               String
+  body                  String
+  summary               String?
+  labels                Json        @default("[]")
+  status                DraftStatus @default(DRAFT)
+  approvalHash          String?
+  approvedAt            DateTime?
+  approvedByUserId      String?
+  sentProviderMessageId String?
+  sentAt                DateTime?
+  sendError             String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  workspace Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User                    @relation("CommunicationDraftOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  followUps CommunicationFollowUp[]
+
+  @@index([workspaceId, ownerUserId, status])
+  @@map("communication_drafts")
+}
+
+model CommunicationFollowUp {
+  id                 String    @id @default(cuid())
+  workspaceId        String
+  ownerUserId        String
+  draftId            String?
+  title              String
+  contactLabel       String?
+  provider           String    @default("manual")
+  externalMessageRef String?
+  dueAt              DateTime
+  timezone           String    @default("UTC")
+  completed          Boolean   @default(false)
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
+
+  workspace Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User                @relation("CommunicationFollowUpOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  draft     CommunicationDraft? @relation(fields: [draftId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, ownerUserId, completed, dueAt])
+  @@map("communication_follow_ups")
+}
+
+model CommunicationContact {
+  id          String   @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  name        String
+  email       String
+  label       String?
+  provider    String   @default("manual")
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("CommunicationContactOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, ownerUserId, email])
+  @@index([workspaceId, ownerUserId])
+  @@map("communication_contacts")
+}
+
+model VoiceTranscript {
+  id               String                @id @default(cuid())
+  workspaceId      String
+  ownerUserId      String
+  language         String                @default("en-US")
+  transcript       String
+  source           String                @default("manual_input")
+  detectedIntent   String?
+  targetPath       String?
+  riskLevel        VoiceRiskLevel        @default(LOW)
+  requiresApproval Boolean               @default(false)
+  approvalHash     String?
+  status           VoiceTranscriptStatus @default(RECORDED)
+  confirmedAt      DateTime?
+  createdAt        DateTime              @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("VoiceTranscriptOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, createdAt])
+  @@map("voice_transcripts")
 }
