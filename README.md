@@ -60,8 +60,8 @@ NEXUS starts as a **modular monolith** with a clean separation between presentat
 | C       | **Phase C3** | Integrations hub, AES-256-GCM encrypted OAuth tokens, Google/Microsoft sync adapters                                                  | **Complete** |
 | C       | **Phase C4** | Create Studio (9 artifact categories) & proactive insights                                                                            | **Complete** |
 | **D**   | **Phase D1** | Family & shared spaces (invitations, roles, revocation, strict personal isolation)                                                    | **Complete** |
-| D       | Phase D2     | Shopping (lists, templates, sourced comparisons, price watch, warranties)                                                             | Next         |
-| D       | Phase D3     | Travel, Home/Household & Life Admin (deadline/renewal radar)                                                                          | Planned      |
+| D       | **Phase D2** | Shopping (lists, templates, sourced comparisons, price watch, warranties)                                                             | **Complete** |
+| D       | Phase D3     | Travel, Home/Household & Life Admin (deadline/renewal radar)                                                                          | Next         |
 | D       | Phase D4     | Learning (spaced-repetition flashcards, quizzes) & Wellness (private tracking, non-diagnostic)                                        | Planned      |
 | D       | Phase D5     | Communication manager (drafts & approved send) & Voice interface                                                                      | Planned      |
 | D       | Phase D6     | Protect (digital safety), Billing (Free/Pro), Ops Admin & PWA                                                                         | Planned      |

@@ -121,6 +121,11 @@ model User {
   proactiveInsights       ProactiveInsight[]
   sentInvitations         WorkspaceInvitation[]    @relation("InvitationSender")
   acceptedInvitations     WorkspaceInvitation[]    @relation("InvitationAcceptor")
+  shoppingLists           ShoppingList[]           @relation("ShoppingListCreator")
+  wishlistItems           WishlistItem[]           @relation("WishlistOwner")
+  productWatches          ProductWatch[]           @relation("ProductWatchOwner")
+  warrantyRecords         WarrantyRecord[]         @relation("WarrantyOwner")
+  returnReminders         ReturnReminder[]         @relation("ReturnReminderOwner")
 
   @@index([status])
   @@index([createdAt])
@@ -247,6 +252,11 @@ model Workspace {
   exportJobs             ExportJob[]
   proactiveInsights      ProactiveInsight[]
   invitations            WorkspaceInvitation[]
+  shoppingLists          ShoppingList[]
+  wishlistItems          WishlistItem[]
+  productWatches         ProductWatch[]
+  warrantyRecords        WarrantyRecord[]
+  returnReminders        ReturnReminder[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -1864,4 +1874,163 @@ model WorkspaceInvitation {
   @@index([workspaceId, status])
   @@index([email, status])
   @@map("workspace_invitations")
+}
+
+// =============================================================================
+// Phase D2 — Shopping (Lists, Templates, Wishlist, Price Watch & Warranties)
+// =============================================================================
+
+enum ShoppingPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ReturnReminderStatus {
+  OPEN
+  COMPLETED
+  DISMISSED
+}
+
+model ShoppingList {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  createdByUserId String
+  name            String
+  description     String?
+  isTemplate      Boolean   @default(false)
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User               @relation("ShoppingListCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  items     ShoppingListItem[]
+
+  @@index([workspaceId, isTemplate, archivedAt])
+  @@map("shopping_lists")
+}
+
+model ShoppingListItem {
+  id             String           @id @default(cuid())
+  listId         String
+  name           String
+  quantity       String           @default("1")
+  unit           String?
+  notes          String?
+  priority       ShoppingPriority @default(MEDIUM)
+  completed      Boolean          @default(false)
+  sortOrder      Int              @default(0)
+  estimatedPrice Decimal?         @db.Decimal(18, 4)
+  currency       String           @default("USD")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  list ShoppingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@index([listId, completed])
+  @@map("shopping_list_items")
+}
+
+model WishlistItem {
+  id          String           @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  title       String
+  merchant    String?
+  productUrl  String?
+  notes       String?
+  targetPrice Decimal?         @db.Decimal(18, 4)
+  currency    String           @default("USD")
+  priority    ShoppingPriority @default(MEDIUM)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("WishlistOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, createdAt])
+  @@map("wishlist_items")
+}
+
+model ProductWatch {
+  id                 String   @id @default(cuid())
+  workspaceId        String
+  ownerUserId        String
+  title              String
+  merchant           String?
+  productUrl         String?
+  targetPrice        Decimal  @db.Decimal(18, 4)
+  currency           String   @default("USD")
+  lastCheckedAt      DateTime?
+  lastPrice          Decimal? @db.Decimal(18, 4)
+  sourceProvider     String   @default("manual")
+  thresholdTriggered Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  workspace    Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner        User                      @relation("ProductWatchOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  observations ProductPriceObservation[]
+
+  @@index([workspaceId, ownerUserId, thresholdTriggered])
+  @@map("product_watches")
+}
+
+model ProductPriceObservation {
+  id             String   @id @default(cuid())
+  productWatchId String
+  price          Decimal  @db.Decimal(18, 4)
+  currency       String   @default("USD")
+  merchant       String?
+  availability   String?
+  source         String   @default("manual_entry")
+  observedAt     DateTime @default(now())
+
+  productWatch ProductWatch @relation(fields: [productWatchId], references: [id], onDelete: Cascade)
+
+  @@index([productWatchId, observedAt])
+  @@map("product_price_observations")
+}
+
+model WarrantyRecord {
+  id          String   @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  productName String
+  merchant    String?
+  orderRef    String?
+  purchasedAt DateTime
+  expiresAt   DateTime
+  documentId  String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("WarrantyOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, expiresAt])
+  @@map("warranty_records")
+}
+
+model ReturnReminder {
+  id          String               @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  productName String
+  merchant    String?
+  orderRef    String?
+  returnByAt  DateTime
+  status      ReturnReminderStatus @default(OPEN)
+  documentId  String?
+  notes       String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("ReturnReminderOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, status, returnByAt])
+  @@map("return_reminders")
 }
