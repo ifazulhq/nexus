@@ -111,6 +111,9 @@ model User {
   consentRecords          ConsentRecord[]
   agentRuns               AgentRun[]
   approvalsRequested      Approval[]               @relation("ApprovalRequester")
+  workflows               Workflow[]
+  workflowRuns            WorkflowRun[]
+  workflowApprovals       WorkflowApproval[]       @relation("WorkflowApprovalRequester")
 
   @@index([status])
   @@index([createdAt])
@@ -229,6 +232,9 @@ model Workspace {
   aiUsageRecords       AIUsageRecord[]
   agentRuns            AgentRun[]
   approvals            Approval[]
+  workflows            Workflow[]
+  workflowRuns         WorkflowRun[]
+  workflowApprovals    WorkflowApproval[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -1406,4 +1412,222 @@ model Approval {
   @@index([workspaceId, requestedByUserId, decision])
   @@index([expiresAt])
   @@map("approvals")
+}
+
+// =============================================================================
+// Phase C2 — Background Worker Jobs & Versioned Workflow Automation Engine
+// =============================================================================
+
+enum WorkflowTriggerType {
+  MANUAL
+  SCHEDULED
+}
+
+enum WorkflowStepType {
+  CONDITION
+  CREATE_TASK
+  CREATE_NOTE
+  CREATE_REMINDER
+  SEND_NOTIFICATION
+  DISPATCH_REMINDERS
+  SUMMARIZE_WORKSPACE
+  APPROVAL_GATE
+}
+
+enum WorkflowFailurePolicy {
+  STOP
+  CONTINUE
+  RETRY
+}
+
+enum WorkflowRunStatus {
+  QUEUED
+  RUNNING
+  AWAITING_APPROVAL
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum WorkflowStepRunStatus {
+  PENDING
+  RUNNING
+  AWAITING_APPROVAL
+  SUCCEEDED
+  SKIPPED
+  FAILED
+  CANCELLED
+}
+
+enum BackgroundJobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  DEAD_LETTER
+  REDIS_UNAVAILABLE
+}
+
+model Workflow {
+  id          String    @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  name        String
+  description String?
+  enabled     Boolean   @default(true)
+  version     Int       @default(1)
+  nextRunAt   DateTime?
+  lastRunAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User              @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  triggers  WorkflowTrigger[]
+  steps     WorkflowStep[]
+  runs      WorkflowRun[]
+
+  @@index([workspaceId, ownerUserId, createdAt])
+  @@index([enabled, nextRunAt])
+  @@map("workflows")
+}
+
+model WorkflowTrigger {
+  id             String              @id @default(cuid())
+  workflowId     String
+  triggerType    WorkflowTriggerType @default(MANUAL)
+  cronExpression String?
+  timezone       String              @default("UTC")
+  config         Json                @default("{}")
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId])
+  @@map("workflow_triggers")
+}
+
+model WorkflowStep {
+  id               String                @id @default(cuid())
+  workflowId       String
+  sequence         Int
+  name             String
+  stepType         WorkflowStepType
+  config           Json                  @default("{}")
+  failurePolicy    WorkflowFailurePolicy @default(STOP)
+  maxRetries       Int                   @default(2)
+  requiresApproval Boolean               @default(false)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  workflow Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  stepRuns WorkflowStepRun[]
+
+  @@unique([workflowId, sequence])
+  @@index([workflowId])
+  @@map("workflow_steps")
+}
+
+model WorkflowRun {
+  id                String              @id @default(cuid())
+  workflowId        String
+  workspaceId       String
+  triggeredByUserId String
+  version           Int
+  triggerType       WorkflowTriggerType @default(MANUAL)
+  status            WorkflowRunStatus   @default(QUEUED)
+  idempotencyKey    String              @unique
+  attempt           Int                 @default(1)
+  errorCode         String?
+  errorMessage      String?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  workflow    Workflow           @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  triggeredBy User               @relation(fields: [triggeredByUserId], references: [id], onDelete: Cascade)
+  stepRuns    WorkflowStepRun[]
+  approvals   WorkflowApproval[]
+
+  @@index([workflowId, createdAt])
+  @@index([workspaceId, triggeredByUserId, status])
+  @@map("workflow_runs")
+}
+
+model WorkflowStepRun {
+  id             String                @id @default(cuid())
+  workflowRunId  String
+  workflowStepId String?
+  sequence       Int
+  name           String
+  stepType       WorkflowStepType
+  status         WorkflowStepRunStatus @default(PENDING)
+  attempt        Int                   @default(0)
+  inputSummary   Json                  @default("{}")
+  outputSummary  Json?
+  errorCode      String?
+  errorMessage   String?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  workflowRun  WorkflowRun       @relation(fields: [workflowRunId], references: [id], onDelete: Cascade)
+  workflowStep WorkflowStep?     @relation(fields: [workflowStepId], references: [id], onDelete: SetNull)
+  approval     WorkflowApproval?
+
+  @@unique([workflowRunId, sequence])
+  @@index([workflowRunId, status])
+  @@map("workflow_step_runs")
+}
+
+model WorkflowApproval {
+  id                String           @id @default(cuid())
+  workflowRunId     String
+  stepRunId         String           @unique
+  requestedByUserId String
+  workspaceId       String
+  decision          ApprovalDecision @default(PENDING)
+  actionHash        String
+  summary           String
+  riskExplanation   String
+  decidedAt         DateTime?
+  expiresAt         DateTime
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  workflowRun WorkflowRun     @relation(fields: [workflowRunId], references: [id], onDelete: Cascade)
+  stepRun     WorkflowStepRun @relation(fields: [stepRunId], references: [id], onDelete: Cascade)
+  requestedBy User            @relation("WorkflowApprovalRequester", fields: [requestedByUserId], references: [id], onDelete: Cascade)
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, requestedByUserId, decision])
+  @@index([expiresAt])
+  @@map("workflow_approvals")
+}
+
+model BackgroundJobRecord {
+  id             String              @id @default(cuid())
+  queueName      String
+  jobName        String
+  bullJobId      String?
+  idempotencyKey String              @unique
+  workspaceId    String?
+  userId         String?
+  status         BackgroundJobStatus @default(QUEUED)
+  attempts       Int                 @default(0)
+  maxAttempts    Int                 @default(3)
+  lastError      String?
+  payloadSummary Json                @default("{}")
+  resultSummary  Json?
+  completedAt    DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([queueName, status, createdAt])
+  @@index([workspaceId, createdAt])
+  @@map("background_job_records")
 }

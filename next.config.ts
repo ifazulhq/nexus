@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   typedRoutes: false,
+  serverExternalPackages: ["bullmq", "ioredis"],
   eslint: {
     ignoreDuringBuilds: false,
   },

@@ -63,6 +63,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "AI planning, typed Zod tool registry, hash-bound approvals & result verification",
     status: "Complete",
   },
+  {
+    phase: "Phase C2",
+    label: "Standalone BullMQ worker, Redis queues, dead-letter tracking & versioned workflows",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
@@ -135,7 +140,7 @@ export default async function HomePage() {
       icon: <Server className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />,
       tone: (capabilities.redisConfigured ? "healthy" : "neutral") as StatusTone,
       label: capabilities.redisConfigured ? "URL configured" : "Not configured",
-      note: "BullMQ background jobs launch in Phase C2.",
+      note: "BullMQ queues active; run `pnpm worker` for background scheduling and retries.",
     },
     {
       name: "Email Delivery (Optional)",
@@ -158,7 +163,7 @@ export default async function HomePage() {
               <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 NEXUS
               </span>
-              <Badge variant="success">Release C · C1 Active</Badge>
+              <Badge variant="success">Release C · C2 Active</Badge>
             </div>
 
             <div className="flex items-center gap-2">

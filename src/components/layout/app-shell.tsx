@@ -61,7 +61,7 @@ const PRIMARY_NAV: NavItem[] = [
   { label: "Finance", href: "/finance", icon: Wallet },
   { label: "Knowledge", href: "/knowledge", icon: BookOpen },
   { label: "Documents", href: "/documents", icon: FolderOpen },
-  { label: "Actions", phase: "C2", icon: Zap },
+  { label: "Actions", href: "/actions", icon: Zap },
 ];
 
 const SECONDARY_NAV_BASE: NavItem[] = [
