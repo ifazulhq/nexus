@@ -114,6 +114,7 @@ model User {
   workflows               Workflow[]
   workflowRuns            WorkflowRun[]
   workflowApprovals       WorkflowApproval[]       @relation("WorkflowApprovalRequester")
+  integrationConnections  IntegrationConnection[]
 
   @@index([status])
   @@index([createdAt])
@@ -235,6 +236,7 @@ model Workspace {
   workflows            Workflow[]
   workflowRuns         WorkflowRun[]
   workflowApprovals    WorkflowApproval[]
+  integrationConnections IntegrationConnection[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -584,6 +586,7 @@ model CalendarEvent {
   @@index([workspaceId, startAt, endAt])
   @@index([workspaceId, status])
   @@index([taskId])
+  @@unique([workspaceId, externalProviderId])
   @@map("calendar_events")
 }
 
@@ -1630,4 +1633,49 @@ model BackgroundJobRecord {
   @@index([queueName, status, createdAt])
   @@index([workspaceId, createdAt])
   @@map("background_job_records")
+}
+
+// =============================================================================
+// Phase C3 — Integrations Hub & AES-256-GCM Encrypted OAuth Connections
+// =============================================================================
+
+enum IntegrationStatus {
+  NOT_CONNECTED
+  AUTHORIZATION_STARTED
+  CONNECTED
+  SYNCING
+  HEALTHY
+  NEEDS_REAUTH
+  ERROR
+  DISCONNECTED
+}
+
+model IntegrationConnection {
+  id                   String            @id @default(cuid())
+  userId               String
+  workspaceId          String
+  provider             String
+  displayName          String
+  accountEmail         String?
+  status               IntegrationStatus @default(NOT_CONNECTED)
+  encryptedCredentials String?
+  oauthStateHash       String?
+  oauthCodeVerifierEnc String?
+  oauthStateExpiresAt  DateTime?
+  scopes               Json              @default("[]")
+  expiresAt            DateTime?
+  lastSyncedAt         DateTime?
+  lastError            String?
+  syncCursor           String?
+  syncedItemCount      Int               @default(0)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId, provider])
+  @@index([workspaceId, userId, status])
+  @@index([provider, userId])
+  @@map("integration_connections")
 }

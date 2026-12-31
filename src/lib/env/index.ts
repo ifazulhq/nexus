@@ -40,6 +40,10 @@ const serverEnvSchema = z.object({
 
   // Encryption (Phase C3+)
   ENCRYPTION_KEY: z.string().optional().default(""),
+  GOOGLE_INTEGRATION_CLIENT_ID: z.string().optional().default(""),
+  GOOGLE_INTEGRATION_CLIENT_SECRET: z.string().optional().default(""),
+  MICROSOFT_INTEGRATION_CLIENT_ID: z.string().optional().default(""),
+  MICROSOFT_INTEGRATION_CLIENT_SECRET: z.string().optional().default(""),
 
   // Email / Notifications (Optional)
   EMAIL_PROVIDER: z.string().optional().default(""),
@@ -94,5 +98,14 @@ export function getFeatureAvailability(env: ServerEnv = getServerEnv()) {
     storageDriver: env.STORAGE_DRIVER,
     redisConfigured: env.REDIS_URL.trim().length > 0,
     emailConfigured: isNonPlaceholderSecret(env.RESEND_API_KEY) || env.SMTP_HOST.trim().length > 0,
+    encryptionConfigured: isNonPlaceholderSecret(env.ENCRYPTION_KEY),
+    integrationsConfigured: {
+      google:
+        isNonPlaceholderSecret(env.GOOGLE_INTEGRATION_CLIENT_ID) &&
+        isNonPlaceholderSecret(env.GOOGLE_INTEGRATION_CLIENT_SECRET),
+      microsoft:
+        isNonPlaceholderSecret(env.MICROSOFT_INTEGRATION_CLIENT_ID) &&
+        isNonPlaceholderSecret(env.MICROSOFT_INTEGRATION_CLIENT_SECRET),
+    },
   };
 }

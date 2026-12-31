@@ -81,7 +81,7 @@ export async function listCalendarOccurrences(input: {
     externalSync: {
       configured: false,
       status: "not_configured" as const,
-      message: "External calendar sync (Google/Microsoft) lands in Phase C3.",
+      message: "Connect Google Calendar or Outlook Calendar from /integrations to enable sync.",
     },
   };
 }

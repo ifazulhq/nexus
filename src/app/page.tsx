@@ -68,6 +68,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "Standalone BullMQ worker, Redis queues, dead-letter tracking & versioned workflows",
     status: "Complete",
   },
+  {
+    phase: "Phase C3",
+    label: "Integrations Hub, AES-256-GCM OAuth tokens, PKCE S256 & incremental calendar/mail sync",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
@@ -163,7 +168,7 @@ export default async function HomePage() {
               <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 NEXUS
               </span>
-              <Badge variant="success">Release C · C2 Active</Badge>
+              <Badge variant="success">Release C · C3 Active</Badge>
             </div>
 
             <div className="flex items-center gap-2">

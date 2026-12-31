@@ -68,7 +68,7 @@ const SECONDARY_NAV_BASE: NavItem[] = [
   { label: "Workspaces", href: "/workspaces", icon: FolderKanban },
   { label: "Search", href: "/search", icon: Search },
   { label: "Notifications", href: "/notifications", icon: Bell },
-  { label: "Integrations", phase: "C3", icon: Plug },
+  { label: "Integrations", href: "/integrations", icon: Plug },
   { label: "Analytics", href: "/analytics", icon: BarChart3 },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
