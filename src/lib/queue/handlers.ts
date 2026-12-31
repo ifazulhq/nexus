@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { dispatchDueReminders } from "@/domains/reminders/service";
 import { reprocessDocument } from "@/domains/documents/service";
 import { executeWorkflowRun } from "@/domains/workflows/service";
+import { generateProactiveInsights } from "@/domains/create/insights";
 import { redactAgentPayload } from "@/domains/agent-execution/prompt-guard";
 
 export interface JobExecutionContext {
@@ -131,6 +132,18 @@ export async function executeBackgroundJob(
         userId: typeof ctx.data.userId === "string" ? ctx.data.userId : undefined,
       });
       result = { workflowRunId: run.id, status: run.status };
+      break;
+    }
+
+    case "generate-proactive-insights": {
+      const workspaceId = typeof ctx.data.workspaceId === "string" ? ctx.data.workspaceId : "";
+      const userId = typeof ctx.data.userId === "string" ? ctx.data.userId : "";
+      if (!workspaceId || !userId) {
+        result = { skipped: true, reason: "Missing workspaceId/userId." };
+        break;
+      }
+      const items = await generateProactiveInsights(workspaceId, userId);
+      result = { insightCount: items.length };
       break;
     }
 

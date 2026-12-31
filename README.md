@@ -58,8 +58,8 @@ NEXUS starts as a **modular monolith** with a clean separation between presentat
 | **C**   | **Phase C1** | AI planning, typed tool registry, risk evaluator, approvals & result verification                                                     | **Complete** |
 | C       | **Phase C2** | Background worker (`worker/`), Redis + BullMQ, versioned workflow engine & builder                                                    | **Complete** |
 | C       | **Phase C3** | Integrations hub, AES-256-GCM encrypted OAuth tokens, Google/Microsoft sync adapters                                                  | **Complete** |
-| C       | Phase C4     | Create Studio (9 artifact categories) & proactive insights                                                                            | Next         |
-| **D**   | Phase D1     | Family & shared spaces (invitations, roles, revocation, strict personal isolation)                                                    | Planned      |
+| C       | **Phase C4** | Create Studio (9 artifact categories) & proactive insights                                                                            | **Complete** |
+| **D**   | Phase D1     | Family & shared spaces (invitations, roles, revocation, strict personal isolation)                                                    | Next         |
 | D       | Phase D2     | Shopping (lists, templates, sourced comparisons, price watch, warranties)                                                             | Planned      |
 | D       | Phase D3     | Travel, Home/Household & Life Admin (deadline/renewal radar)                                                                          | Planned      |
 | D       | Phase D4     | Learning (spaced-repetition flashcards, quizzes) & Wellness (private tracking, non-diagnostic)                                        | Planned      |

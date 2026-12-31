@@ -115,6 +115,10 @@ model User {
   workflowRuns            WorkflowRun[]
   workflowApprovals       WorkflowApproval[]       @relation("WorkflowApprovalRequester")
   integrationConnections  IntegrationConnection[]
+  generatedArtifacts      GeneratedArtifact[]      @relation("ArtifactOwner")
+  artifactVersions        ArtifactVersion[]        @relation("ArtifactVersionAuthor")
+  exportJobs              ExportJob[]              @relation("ExportJobOwner")
+  proactiveInsights       ProactiveInsight[]
 
   @@index([status])
   @@index([createdAt])
@@ -237,6 +241,9 @@ model Workspace {
   workflowRuns         WorkflowRun[]
   workflowApprovals    WorkflowApproval[]
   integrationConnections IntegrationConnection[]
+  generatedArtifacts     GeneratedArtifact[]
+  exportJobs             ExportJob[]
+  proactiveInsights      ProactiveInsight[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -1678,4 +1685,145 @@ model IntegrationConnection {
   @@index([workspaceId, userId, status])
   @@index([provider, userId])
   @@map("integration_connections")
+}
+
+// =============================================================================
+// Phase C4 — Create Studio & Proactive Insights
+// =============================================================================
+
+enum ArtifactCategory {
+  DOCUMENT_REPORT
+  SPREADSHEET
+  PRESENTATION
+  PDF_DOCUMENT
+  EMAIL_MESSAGE
+  STUDY_MATERIAL
+  MEETING_MINUTES
+  TRAVEL_PLAN
+  PERSONAL_REPORT
+}
+
+enum ArtifactStatus {
+  DRAFT
+  REVIEWED
+  ARCHIVED
+}
+
+enum ExportFormat {
+  MARKDOWN
+  HTML
+  CSV
+  JSON_SLIDES
+  PRINTABLE_PDF_HTML
+}
+
+enum ExportJobStatus {
+  READY
+  FAILED
+  DOWNLOADED
+}
+
+enum InsightSeverity {
+  URGENT
+  SUGGESTED
+}
+
+enum InsightStatus {
+  ACTIVE
+  SNOOZED
+  DISMISSED
+  ACTED
+}
+
+model GeneratedArtifact {
+  id             String           @id @default(cuid())
+  workspaceId    String
+  ownerUserId    String
+  title          String
+  category       ArtifactCategory
+  status         ArtifactStatus   @default(DRAFT)
+  currentVersion Int              @default(1)
+  content        String
+  citations      Json             @default("[]")
+  reviewNote     String?
+  plannerMode    String           @default("deterministic")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  workspace  Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner      User              @relation("ArtifactOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  versions   ArtifactVersion[]
+  exportJobs ExportJob[]
+
+  @@index([workspaceId, ownerUserId, updatedAt])
+  @@index([workspaceId, category])
+  @@map("generated_artifacts")
+}
+
+model ArtifactVersion {
+  id              String   @id @default(cuid())
+  artifactId      String
+  versionNumber   Int
+  title           String
+  content         String
+  citations       Json     @default("[]")
+  changeSummary   String?
+  createdByUserId String
+  createdAt       DateTime @default(now())
+
+  artifact  GeneratedArtifact @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  createdBy User              @relation("ArtifactVersionAuthor", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([artifactId, versionNumber])
+  @@index([artifactId, createdAt])
+  @@map("artifact_versions")
+}
+
+model ExportJob {
+  id                  String          @id @default(cuid())
+  artifactId          String
+  workspaceId         String
+  ownerUserId         String
+  format              ExportFormat
+  status              ExportJobStatus @default(READY)
+  fileName            String
+  mimeType            String
+  sizeBytes           Int
+  storageDriver       String
+  storageKey          String
+  downloadConfirmedAt DateTime?
+  createdAt           DateTime        @default(now())
+
+  artifact  GeneratedArtifact @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User              @relation("ExportJobOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, createdAt])
+  @@index([artifactId])
+  @@map("export_jobs")
+}
+
+model ProactiveInsight {
+  id                   String          @id @default(cuid())
+  workspaceId          String
+  userId               String
+  dedupeKey            String          @unique
+  severity             InsightSeverity @default(SUGGESTED)
+  status               InsightStatus   @default(ACTIVE)
+  title                String
+  summary              String
+  suggestedActionLabel String?
+  suggestedActionHref  String?
+  sourceRefs           Json            @default("[]")
+  snoozedUntil         DateTime?
+  actedAt              DateTime?
+  dismissedAt          DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, userId, status, severity])
+  @@map("proactive_insights")
 }

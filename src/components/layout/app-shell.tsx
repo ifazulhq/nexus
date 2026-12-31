@@ -11,6 +11,7 @@ import {
   Calendar,
   CheckSquare,
   ChevronDown,
+  FilePlus2,
   FolderKanban,
   FolderOpen,
   LayoutDashboard,
@@ -61,6 +62,7 @@ const PRIMARY_NAV: NavItem[] = [
   { label: "Finance", href: "/finance", icon: Wallet },
   { label: "Knowledge", href: "/knowledge", icon: BookOpen },
   { label: "Documents", href: "/documents", icon: FolderOpen },
+  { label: "Create Studio", href: "/create", icon: FilePlus2 },
   { label: "Actions", href: "/actions", icon: Zap },
 ];
 
