@@ -130,6 +130,18 @@ model User {
   householdTasks          HouseholdTask[]          @relation("HouseholdTaskCreator")
   importantDocRecords     ImportantDocumentRecord[] @relation("ImportantDocOwner")
   lifeObligations         LifeObligation[]         @relation("LifeObligationOwner")
+  learningPlans           LearningPlan[]           @relation("LearningPlanOwner")
+  learningCourses         LearningCourse[]         @relation("LearningCourseOwner")
+  studySessions           StudySession[]           @relation("StudySessionOwner")
+  flashcards              Flashcard[]              @relation("FlashcardOwner")
+  quizzes                 Quiz[]                   @relation("QuizOwner")
+  quizAttempts            QuizAttempt[]            @relation("QuizAttemptOwner")
+  workoutLogs             WorkoutLog[]             @relation("WorkoutLogOwner")
+  sleepLogs               SleepLog[]               @relation("SleepLogOwner")
+  waterLogs               WaterLog[]               @relation("WaterLogOwner")
+  mealEntries             MealEntry[]              @relation("MealEntryOwner")
+  wellnessGoals           WellnessGoal[]           @relation("WellnessGoalOwner")
+  wellnessAppointments    WellnessAppointment[]    @relation("WellnessAppointmentOwner")
 
   @@index([status])
   @@index([createdAt])
@@ -268,6 +280,17 @@ model Workspace {
   householdBills         HouseholdBill[]
   importantDocRecords    ImportantDocumentRecord[]
   lifeObligations        LifeObligation[]
+  learningPlans          LearningPlan[]
+  learningCourses        LearningCourse[]
+  studySessions          StudySession[]
+  flashcards             Flashcard[]
+  quizzes                Quiz[]
+  workoutLogs            WorkoutLog[]
+  sleepLogs              SleepLog[]
+  waterLogs              WaterLog[]
+  mealEntries            MealEntry[]
+  wellnessGoals          WellnessGoal[]
+  wellnessAppointments   WellnessAppointment[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -2223,4 +2246,274 @@ model LifeObligation {
 
   @@index([workspaceId, ownerUserId, status, dueAt])
   @@map("life_obligations")
+}
+
+// =============================================================================
+// Phase D4 — Learning & Wellness (heightened private-by-default isolation)
+// =============================================================================
+
+enum LearningPlanStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+enum WorkoutIntensity {
+  LOW
+  MODERATE
+  HIGH
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+enum WellnessGoalMetric {
+  WORKOUT_MINUTES_WEEKLY
+  SLEEP_HOURS_DAILY
+  WATER_ML_DAILY
+  CUSTOM
+}
+
+model LearningPlan {
+  id             String             @id @default(cuid())
+  workspaceId    String
+  ownerUserId    String
+  title          String
+  goalSummary    String?
+  targetDate     DateTime?
+  status         LearningPlanStatus @default(ACTIVE)
+  sourceCitation String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User             @relation("LearningPlanOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  courses   LearningCourse[]
+  sessions  StudySession[]
+
+  @@index([workspaceId, ownerUserId, status])
+  @@map("learning_plans")
+}
+
+model LearningCourse {
+  id          String    @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  planId      String?
+  title       String
+  provider    String?
+  resourceUrl String?
+  noteId      String?
+  documentId  String?
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace  Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner      User           @relation("LearningCourseOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  plan       LearningPlan?  @relation(fields: [planId], references: [id], onDelete: SetNull)
+  sessions   StudySession[]
+  flashcards Flashcard[]
+  quizzes    Quiz[]
+
+  @@index([workspaceId, ownerUserId, completed])
+  @@map("learning_courses")
+}
+
+model StudySession {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  ownerUserId     String
+  planId          String?
+  courseId        String?
+  topic           String
+  durationMinutes Int
+  sourceNote      String?
+  studiedAt       DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User            @relation("StudySessionOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  plan      LearningPlan?   @relation(fields: [planId], references: [id], onDelete: SetNull)
+  course    LearningCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, ownerUserId, studiedAt])
+  @@map("study_sessions")
+}
+
+model Flashcard {
+  id             String    @id @default(cuid())
+  workspaceId    String
+  ownerUserId    String
+  courseId       String?
+  deck           String    @default("General")
+  front          String
+  back           String
+  sourceCitation String?
+  easeFactor     Float     @default(2.5)
+  intervalDays   Int       @default(0)
+  repetitions    Int       @default(0)
+  dueAt          DateTime  @default(now())
+  lastReviewedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User            @relation("FlashcardOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  course    LearningCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, ownerUserId, dueAt])
+  @@map("flashcards")
+}
+
+model Quiz {
+  id             String   @id @default(cuid())
+  workspaceId    String
+  ownerUserId    String
+  courseId       String?
+  title          String
+  sourceCitation String?
+  questionsJson  Json
+  aiGenerated    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User            @relation("QuizOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  course    LearningCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  attempts  QuizAttempt[]
+
+  @@index([workspaceId, ownerUserId])
+  @@map("quizzes")
+}
+
+model QuizAttempt {
+  id             String   @id @default(cuid())
+  quizId         String
+  ownerUserId    String
+  answersJson    Json
+  score          Int
+  totalQuestions Int
+  submittedAt    DateTime @default(now())
+
+  quiz  Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  owner User @relation("QuizAttemptOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([quizId, submittedAt])
+  @@map("quiz_attempts")
+}
+
+model WorkoutLog {
+  id              String           @id @default(cuid())
+  workspaceId     String
+  ownerUserId     String
+  activityType    String
+  durationMinutes Int
+  intensity       WorkoutIntensity @default(MODERATE)
+  notes           String?
+  source          String           @default("user_entered")
+  loggedAt        DateTime         @default(now())
+  createdAt       DateTime         @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("WorkoutLogOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, loggedAt])
+  @@map("workout_logs")
+}
+
+model SleepLog {
+  id            String   @id @default(cuid())
+  workspaceId   String
+  ownerUserId   String
+  hours         Decimal  @db.Decimal(4, 2)
+  quality       Int
+  notes         String?
+  source        String   @default("user_entered")
+  loggedForDate DateTime
+  createdAt     DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("SleepLogOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, loggedForDate])
+  @@map("sleep_logs")
+}
+
+model WaterLog {
+  id          String   @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  amountMl    Int
+  source      String   @default("user_entered")
+  loggedAt    DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("WaterLogOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, loggedAt])
+  @@map("water_logs")
+}
+
+model MealEntry {
+  id            String   @id @default(cuid())
+  workspaceId   String
+  ownerUserId   String
+  mealType      MealType
+  description   String
+  notes         String?
+  source        String   @default("user_entered")
+  loggedForDate DateTime
+  createdAt     DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("MealEntryOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, loggedForDate])
+  @@map("meal_entries")
+}
+
+model WellnessGoal {
+  id          String             @id @default(cuid())
+  workspaceId String
+  ownerUserId String
+  metric      WellnessGoalMetric
+  title       String
+  targetValue Decimal            @db.Decimal(10, 2)
+  unit        String
+  active      Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("WellnessGoalOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, active])
+  @@map("wellness_goals")
+}
+
+model WellnessAppointment {
+  id            String   @id @default(cuid())
+  workspaceId   String
+  ownerUserId   String
+  title         String
+  providerLabel String?
+  scheduledAt   DateTime
+  timezone      String   @default("UTC")
+  notes         String?
+  source        String   @default("user_entered")
+  createdAt     DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("WellnessAppointmentOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, ownerUserId, scheduledAt])
+  @@map("wellness_appointments")
 }

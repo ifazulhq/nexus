@@ -94,6 +94,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "Travel, Home/Household & private Life Admin deadline/renewal radar",
     status: "Complete",
   },
+  {
+    phase: "Phase D4",
+    label: "Learning (SM-2 flashcards, plans, quizzes) & private non-diagnostic Wellness tracking",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
@@ -189,7 +194,7 @@ export default async function HomePage() {
               <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 NEXUS
               </span>
-              <Badge variant="success">Release D · D3 Active</Badge>
+              <Badge variant="success">Release D · D4 Active</Badge>
             </div>
 
             <div className="flex items-center gap-2">
