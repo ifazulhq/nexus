@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SharedSpacePanel } from "./shared-space-panel";
 
 export interface WorkspaceListItem {
   id: string;
@@ -25,12 +26,29 @@ export interface WorkspaceListItem {
   memberCount: number;
 }
 
+export interface PendingInviteBannerItem {
+  id: string;
+  workspaceName: string;
+  invitedByName: string;
+  role: "OWNER" | "ADMIN" | "MEMBER" | "VIEWER";
+  expiresAt: string;
+}
+
 export function WorkspacesClient({
+  currentUserId,
   initialWorkspaces,
+  initialPendingInvitations = [],
 }: {
+  currentUserId: string;
   initialWorkspaces: WorkspaceListItem[];
+  initialPendingInvitations?: PendingInviteBannerItem[];
 }) {
   const [workspaces, setWorkspaces] = React.useState(initialWorkspaces);
+  const [selectedSharedId, setSelectedSharedId] = React.useState<string | null>(
+    initialWorkspaces.find((w) => w.type === "SHARED")?.id ?? null,
+  );
+  const [inviteTokenInput, setInviteTokenInput] = React.useState("");
+  const [acceptMsg, setAcceptMsg] = React.useState<string | null>(null);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [newName, setNewName] = React.useState("");
   const [renameTarget, setRenameTarget] = React.useState<WorkspaceListItem | null>(null);
@@ -59,6 +77,7 @@ export function WorkspacesClient({
         return;
       }
       setWorkspaces((prev) => [...prev, json.data as WorkspaceListItem]);
+      setSelectedSharedId((json.data as WorkspaceListItem).id);
       setNewName("");
       setCreateOpen(false);
     } catch {
@@ -100,16 +119,43 @@ export function WorkspacesClient({
     }
   }
 
+  async function handleAcceptToken(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setAcceptMsg(null);
+    if (!inviteTokenInput.trim()) return;
+    setIsSaving(true);
+    try {
+      const res = await fetch("/api/workspaces/invitations/accept", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: inviteTokenInput.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json?.error?.message ?? "Unable to accept invitation.");
+        return;
+      }
+      setInviteTokenInput("");
+      setAcceptMsg(`Joined ${json.data.workspaceName} as ${json.data.role}. Refreshing…`);
+      window.location.reload();
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  const selectedShared = workspaces.find((w) => w.id === selectedSharedId && w.type === "SHARED");
+
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
             Workspaces
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Personal workspaces remain strictly private. Member invitations and shared objects
-            arrive in Phase D1.
+            Personal workspaces remain strictly private. Invite members, manage roles, revoke access
+            immediately, and follow shared workspace activity live.
           </p>
         </div>
         <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
@@ -117,6 +163,22 @@ export function WorkspacesClient({
           New shared workspace
         </Button>
       </div>
+
+      {initialPendingInvitations.length > 0 ? (
+        <div className="rounded-[var(--radius-md)] border border-[#ddd6fe] bg-[#f8f7ff] px-4 py-3 text-xs text-[var(--text-primary)]">
+          You have {initialPendingInvitations.length} pending workspace invitation(s). Paste the
+          invite token shared by the owner below to join.
+        </div>
+      ) : null}
+
+      {acceptMsg ? (
+        <div
+          role="status"
+          className="rounded-[var(--radius-md)] border border-[#b8efe2] bg-[var(--success-soft)] px-4 py-2 text-sm text-[var(--success-text)]"
+        >
+          {acceptMsg}
+        </div>
+      ) : null}
 
       {error ? (
         <div
@@ -152,25 +214,75 @@ export function WorkspacesClient({
                     {ws.memberCount} {ws.memberCount === 1 ? "member" : "members"} · {ws.role}
                   </span>
                 </div>
-                {canRename ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setError(null);
-                      setRenameTarget(ws);
-                      setRenameValue(ws.name);
-                    }}
-                  >
-                    Rename
-                  </Button>
-                ) : null}
+                <div className="flex items-center gap-2">
+                  {ws.type === "SHARED" ? (
+                    <Button
+                      type="button"
+                      variant={selectedSharedId === ws.id ? "primary" : "secondary"}
+                      size="sm"
+                      onClick={() => setSelectedSharedId(ws.id)}
+                    >
+                      Manage space
+                    </Button>
+                  ) : null}
+                  {canRename ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setError(null);
+                        setRenameTarget(ws);
+                        setRenameValue(ws.name);
+                      }}
+                    >
+                      Rename
+                    </Button>
+                  ) : null}
+                </div>
               </CardContent>
             </Card>
           );
         })}
       </div>
+
+      {selectedShared ? (
+        <SharedSpacePanel
+          key={selectedShared.id}
+          workspaceId={selectedShared.id}
+          workspaceName={selectedShared.name}
+          currentUserId={currentUserId}
+          currentRole={selectedShared.role}
+        />
+      ) : null}
+
+      <Card className="min-w-0">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm">Accept a workspace invitation</CardTitle>
+          <CardDescription className="text-xs">
+            Invitations are bound strictly to your verified email address and expire after 7 days.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleAcceptToken} className="flex flex-wrap gap-2">
+            <Input
+              aria-label="Invitation token"
+              value={inviteTokenInput}
+              onChange={(e) => setInviteTokenInput(e.target.value)}
+              placeholder="inv_..."
+              className="max-w-sm flex-1 font-mono text-xs"
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              size="sm"
+              disabled={isSaving || !inviteTokenInput.trim()}
+            >
+              Accept invite
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>

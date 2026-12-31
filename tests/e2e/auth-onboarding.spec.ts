@@ -73,10 +73,10 @@ test.describe("Phase A2 auth, 9-step onboarding, workspaces, and settings", () =
     await page.getByRole("button", { name: "New shared workspace" }).click();
     await page.getByLabel("Workspace name").fill("QA Household");
     await page.getByRole("button", { name: "Create workspace" }).click();
-    await expect(page.getByText("QA Household")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "QA Household", exact: true })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByText("QA Household")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "QA Household", exact: true })).toBeVisible();
 
     // Navigate to Settings and verify profile update & active session list
     await page.goto("/settings");

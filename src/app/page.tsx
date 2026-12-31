@@ -78,6 +78,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "Create Studio (9 artifact categories, versions, signed exports) & proactive insights",
     status: "Complete",
   },
+  {
+    phase: "Phase D1",
+    label: "Family & shared spaces (invitations, role matrix, revocation, ownership transfer & SSE)",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
@@ -173,7 +178,7 @@ export default async function HomePage() {
               <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 NEXUS
               </span>
-              <Badge variant="success">Release C Complete</Badge>
+              <Badge variant="success">Release D · D1 Active</Badge>
             </div>
 
             <div className="flex items-center gap-2">

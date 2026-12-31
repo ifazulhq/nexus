@@ -119,6 +119,8 @@ model User {
   artifactVersions        ArtifactVersion[]        @relation("ArtifactVersionAuthor")
   exportJobs              ExportJob[]              @relation("ExportJobOwner")
   proactiveInsights       ProactiveInsight[]
+  sentInvitations         WorkspaceInvitation[]    @relation("InvitationSender")
+  acceptedInvitations     WorkspaceInvitation[]    @relation("InvitationAcceptor")
 
   @@index([status])
   @@index([createdAt])
@@ -244,6 +246,7 @@ model Workspace {
   generatedArtifacts     GeneratedArtifact[]
   exportJobs             ExportJob[]
   proactiveInsights      ProactiveInsight[]
+  invitations            WorkspaceInvitation[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -1826,4 +1829,39 @@ model ProactiveInsight {
 
   @@index([workspaceId, userId, status, severity])
   @@map("proactive_insights")
+}
+
+// =============================================================================
+// Phase D1 — Family & Shared Spaces (Invitations & Revocation)
+// =============================================================================
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+model WorkspaceInvitation {
+  id               String           @id @default(cuid())
+  workspaceId      String
+  invitedByUserId  String
+  email            String
+  role             WorkspaceRole    @default(MEMBER)
+  tokenHash        String           @unique
+  status           InvitationStatus @default(PENDING)
+  acceptedByUserId String?
+  acceptedAt       DateTime?
+  revokedAt        DateTime?
+  expiresAt        DateTime
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy  User      @relation("InvitationSender", fields: [invitedByUserId], references: [id], onDelete: Cascade)
+  acceptedBy User?     @relation("InvitationAcceptor", fields: [acceptedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, status])
+  @@index([email, status])
+  @@map("workspace_invitations")
 }
