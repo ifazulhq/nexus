@@ -22,6 +22,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StatusBadge } from "@/components/shared/status-badge";
+import {
+  AgentRunsPanel,
+  type AgentRunDto,
+  type ToolCatalogItemDto,
+} from "@/components/intelligence/agent-runs-panel";
 import type { AISourceChip, AIStreamEvent } from "@/lib/ai/types";
 
 export interface ConversationSummaryDto {
@@ -92,14 +97,25 @@ export function IntelligenceClient({
   initialMemories,
   initialProviderStatus,
   initialUsage,
+  initialRuns,
+  toolCatalog,
 }: {
   workspaceId: string;
   initialConversations: ConversationSummaryDto[];
   initialMemories: MemoryItemDto[];
   initialProviderStatus: ProviderStatusDto;
   initialUsage: AIUsageSummaryDto;
+  initialRuns: AgentRunDto[];
+  toolCatalog: ToolCatalogItemDto[];
 }) {
   const [conversations, setConversations] = React.useState(initialConversations);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = React.useState(() =>
+    initialRuns.reduce(
+      (sum, r) =>
+        sum + r.steps.filter((s) => s.approval && s.approval.decision === "PENDING").length,
+      0,
+    ),
+  );
   const [convoSearch, setConvoSearch] = React.useState("");
   const [activeConvoId, setActiveConvoId] = React.useState<string | null>(
     initialConversations[0]?.id ?? null,
@@ -311,6 +327,8 @@ export function IntelligenceClient({
           }
         }
       }
+      setIsStreaming(false);
+      abortRef.current = null;
       await refreshSideData();
     } catch (err) {
       if ((err as { name?: string })?.name !== "AbortError") {
@@ -453,6 +471,10 @@ export function IntelligenceClient({
       <Tabs defaultValue="chat">
         <TabsList>
           <TabsTrigger value="chat">Chat</TabsTrigger>
+          <TabsTrigger value="plans">
+            Plans & Approvals
+            {pendingApprovalsCount > 0 ? ` (${pendingApprovalsCount})` : ""}
+          </TabsTrigger>
           <TabsTrigger value="memory">Memory ({memories.length})</TabsTrigger>
           <TabsTrigger value="usage">Providers & Usage</TabsTrigger>
         </TabsList>
@@ -786,6 +808,15 @@ export function IntelligenceClient({
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="plans">
+          <AgentRunsPanel
+            workspaceId={workspaceId}
+            initialRuns={initialRuns}
+            toolCatalog={toolCatalog}
+            onPendingCountChange={setPendingApprovalsCount}
+          />
         </TabsContent>
       </Tabs>
 

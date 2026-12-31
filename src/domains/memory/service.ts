@@ -7,7 +7,8 @@ import { resolveActiveAIProvider } from "@/lib/ai/registry";
 
 const SENSITIVE_PATTERNS: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
   {
-    pattern: /\b(?:sk-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|ghp_[a-zA-Z0-9]{20,})\b/,
+    pattern:
+      /\b(?:sk-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z._-]{20,}|ghp_[a-zA-Z0-9]{20,})\b/,
     reason: "API key or token",
   },
   { pattern: /\b\d{3}-\d{2}-\d{4}\b/, reason: "government ID / SSN format" },

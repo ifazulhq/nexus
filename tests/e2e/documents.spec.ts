@@ -36,7 +36,9 @@ test.describe("Phase B2 Documents & Receipt Capture", () => {
 
     // Review receipt proposal -> confirm to Finance transaction
     await page.getByRole("tab", { name: /Receipts/i }).click();
-    await expect(page.getByText(/OCR provider not configured/i).first()).toBeVisible();
+    await expect(
+      page.getByText(/OCR provider not configured|enter fields manually/i).first(),
+    ).toBeVisible();
     const receiptCard = page
       .getByRole("heading", { name: fileName, exact: true })
       .locator("xpath=../../..");

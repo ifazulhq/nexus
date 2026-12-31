@@ -58,6 +58,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "Analytics, full JSON/CSV export, consent records, audit viewer & account deletion",
     status: "Complete",
   },
+  {
+    phase: "Phase C1",
+    label: "AI planning, typed Zod tool registry, hash-bound approvals & result verification",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
@@ -153,7 +158,7 @@ export default async function HomePage() {
               <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 NEXUS
               </span>
-              <Badge variant="success">Release B Complete</Badge>
+              <Badge variant="success">Release C · C1 Active</Badge>
             </div>
 
             <div className="flex items-center gap-2">
@@ -233,7 +238,7 @@ export default async function HomePage() {
           <div className="mb-4 flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[var(--accent-solid)]" aria-hidden="true" />
             <h2 id="roadmap-heading" className="text-lg font-semibold text-[var(--text-primary)]">
-              Release A delivery progress
+              Delivery progress
             </h2>
           </div>
           <Card>

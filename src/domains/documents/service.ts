@@ -316,7 +316,7 @@ export async function uploadDocument(input: {
             proposedType: "EXPENSE",
             proposedCurrency: "USD",
             extractionNote: ocrReady
-              ? "Automated receipt vision extraction lands in Phase B4 — review and enter fields manually for now."
+              ? "Automated receipt vision extraction is not yet enabled — review and enter fields manually before confirming."
               : "OCR provider not configured — review the receipt and enter transaction fields manually before confirming.",
           },
         });

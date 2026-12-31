@@ -109,6 +109,8 @@ model User {
   memories                Memory[]
   aiUsageRecords          AIUsageRecord[]
   consentRecords          ConsentRecord[]
+  agentRuns               AgentRun[]
+  approvalsRequested      Approval[]               @relation("ApprovalRequester")
 
   @@index([status])
   @@index([createdAt])
@@ -225,6 +227,8 @@ model Workspace {
   aiConversations      AIConversation[]
   memories             Memory[]
   aiUsageRecords       AIUsageRecord[]
+  agentRuns            AgentRun[]
+  approvals            Approval[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -1167,6 +1171,7 @@ model AIConversation {
   workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages  AIMessage[]
+  agentRuns AgentRun[]
 
   @@index([workspaceId, userId, updatedAt])
   @@map("ai_conversations")
@@ -1273,4 +1278,132 @@ model ConsentRecord {
   @@unique([userId, key])
   @@index([userId])
   @@map("consent_records")
+}
+
+// =============================================================================
+// Phase C1 — Agent Execution: Plans, Typed Tool Runs & Hash-Bound Approvals
+// =============================================================================
+
+enum AgentRunStatus {
+  PLANNING
+  AWAITING_APPROVAL
+  RUNNING
+  PAUSED
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum AgentRiskLevel {
+  LOW
+  MODERATE
+  HIGH
+  CRITICAL_EXTERNAL
+}
+
+enum AgentStepStatus {
+  PENDING
+  AWAITING_APPROVAL
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+  CANCELLED
+}
+
+enum ApprovalDecision {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+model AgentRun {
+  id             String         @id @default(cuid())
+  userId         String
+  workspaceId    String
+  conversationId String?
+  requestText    String
+  status         AgentRunStatus @default(PLANNING)
+  riskLevel      AgentRiskLevel @default(LOW)
+  plan           Json
+  maxSteps       Int            @default(6)
+  maxDurationMs  Int            @default(60000)
+  stepsExecuted  Int            @default(0)
+  errorCode      String?
+  errorMessage   String?
+  startedAt      DateTime       @default(now())
+  completedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversation AIConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  steps        AgentStep[]
+  approvals    Approval[]
+
+  @@index([workspaceId, userId, createdAt])
+  @@index([status, updatedAt])
+  @@map("agent_runs")
+}
+
+model AgentStep {
+  id                 String          @id @default(cuid())
+  agentRunId         String
+  sequence           Int
+  toolName           String
+  title              String
+  riskLevel          AgentRiskLevel  @default(LOW)
+  status             AgentStepStatus @default(PENDING)
+  approvalRequired   Boolean         @default(false)
+  idempotencyKey     String          @unique
+  actionHash         String
+  inputPayload       Json
+  inputSummary       Json
+  outputSummary      Json?
+  verificationStatus String?
+  verificationNote   String?
+  errorCode          String?
+  errorMessage       String?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  agentRun AgentRun  @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+  approval Approval?
+
+  @@unique([agentRunId, sequence])
+  @@index([agentRunId, status])
+  @@map("agent_steps")
+}
+
+model Approval {
+  id                String           @id @default(cuid())
+  agentRunId        String
+  stepId            String           @unique
+  requestedByUserId String
+  workspaceId       String
+  decision          ApprovalDecision @default(PENDING)
+  actionHash        String
+  summary           String
+  destination       String
+  affectedData      String
+  estimatedCost     String?
+  riskLevel         AgentRiskLevel
+  riskExplanation   String
+  decidedAt         DateTime?
+  expiresAt         DateTime
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  agentRun    AgentRun  @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+  step        AgentStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  requestedBy User      @relation("ApprovalRequester", fields: [requestedByUserId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, requestedByUserId, decision])
+  @@index([expiresAt])
+  @@map("approvals")
 }

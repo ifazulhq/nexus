@@ -6,7 +6,7 @@ test("renders NEXUS Phase A1 foundation page without horizontal overflow", async
     page.getByRole("heading", { name: /Your Life\. Connected\. Intelligent\./i }),
   ).toBeVisible();
   await expect(page.getByText(/Live environment readiness/i)).toBeVisible();
-  await expect(page.getByText(/Release A delivery progress/i)).toBeVisible();
+  await expect(page.getByText(/Delivery progress/i)).toBeVisible();
 
   const hasOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
