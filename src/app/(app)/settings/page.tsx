@@ -1,15 +1,18 @@
 import { requirePageSession } from "@/lib/auth/guard";
 import { getMe, listUserSessions } from "@/domains/identity/service";
 import { DATE_FORMATS } from "@/domains/identity/schemas";
+import { listUserAuditLogs, listUserConsents } from "@/domains/privacy/service";
 import { SettingsClient } from "@/components/settings/settings-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const session = await requirePageSession("/settings");
-  const [me, sessions] = await Promise.all([
+  const [me, sessions, consents, auditLogs] = await Promise.all([
     getMe(session.userId),
     listUserSessions(session.userId, session.sessionId),
+    listUserConsents(session.userId),
+    listUserAuditLogs(session.userId, 30),
   ]);
 
   const rawDateFmt = me.profile?.dateFormat ?? "yyyy-MM-dd";
@@ -35,6 +38,8 @@ export default async function SettingsPage() {
         userAgent: s.userAgent,
         isCurrent: s.isCurrent,
       }))}
+      initialConsents={consents}
+      initialAuditLogs={auditLogs}
     />
   );
 }

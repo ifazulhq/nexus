@@ -69,7 +69,7 @@ const SECONDARY_NAV_BASE: NavItem[] = [
   { label: "Search", href: "/search", icon: Search },
   { label: "Notifications", href: "/notifications", icon: Bell },
   { label: "Integrations", phase: "C3", icon: Plug },
-  { label: "Analytics", phase: "B5", icon: BarChart3 },
+  { label: "Analytics", href: "/analytics", icon: BarChart3 },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 

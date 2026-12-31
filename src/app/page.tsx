@@ -53,6 +53,11 @@ const RELEASE_A_PHASES: PhaseRow[] = [
     label: "AI Intelligence (Gemini/OpenAI adapters, streaming chat, RAG & explicit memory)",
     status: "Complete",
   },
+  {
+    phase: "Phase B5",
+    label: "Analytics, full JSON/CSV export, consent records, audit viewer & account deletion",
+    status: "Complete",
+  },
 ];
 
 function mapDbTone(status: "healthy" | "unconfigured" | "unreachable"): {
@@ -148,7 +153,7 @@ export default async function HomePage() {
               <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 NEXUS
               </span>
-              <Badge variant="success">Release A Complete</Badge>
+              <Badge variant="success">Release B Complete</Badge>
             </div>
 
             <div className="flex items-center gap-2">

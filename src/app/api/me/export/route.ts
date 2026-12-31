@@ -1,6 +1,7 @@
-import { generateRequestId, handleRouteError, jsonSuccess } from "@/lib/api/response";
+import { NextResponse } from "next/server";
+import { generateRequestId, handleRouteError } from "@/lib/api/response";
 import { requireSession } from "@/lib/auth/guard";
-import { exportIdentityData } from "@/domains/identity/service";
+import { exportFullUserData } from "@/domains/privacy/service";
 
 export const dynamic = "force-dynamic";
 
@@ -8,12 +9,15 @@ export async function GET(request: Request) {
   const requestId = generateRequestId();
   try {
     const session = await requireSession(request.headers);
-    const exported = await exportIdentityData(session.userId, requestId);
-    return jsonSuccess(exported, {
-      requestId,
+    const exported = await exportFullUserData(session.userId, requestId);
+    return new NextResponse(JSON.stringify(exported, null, 2), {
+      status: 200,
       headers: {
-        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8",
         "content-disposition": `attachment; filename="nexus-account-export-${new Date().toISOString().slice(0, 10)}.json"`,
+        "x-content-type-options": "nosniff",
+        "cache-control": "no-store",
+        "x-request-id": requestId,
       },
     });
   } catch (error) {

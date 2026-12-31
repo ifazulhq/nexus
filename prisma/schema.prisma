@@ -108,6 +108,7 @@ model User {
   aiConversations         AIConversation[]
   memories                Memory[]
   aiUsageRecords          AIUsageRecord[]
+  consentRecords          ConsentRecord[]
 
   @@index([status])
   @@index([createdAt])
@@ -1251,4 +1252,25 @@ model AIUsageRecord {
   @@index([userId, createdAt])
   @@index([workspaceId, createdAt])
   @@map("ai_usage_records")
+}
+
+// =============================================================================
+// Phase B5 — Privacy Consent Records
+// =============================================================================
+
+model ConsentRecord {
+  id         String   @id @default(cuid())
+  userId     String
+  key        String
+  granted    Boolean
+  version    String   @default("1.0")
+  note       String?
+  recordedAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId])
+  @@map("consent_records")
 }

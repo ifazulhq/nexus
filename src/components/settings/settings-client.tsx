@@ -1,9 +1,13 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, Monitor, Trash2 } from "lucide-react";
+import { Monitor, Trash2 } from "lucide-react";
+import {
+  PrivacyControlsPanel,
+  type AuditLogItemDto,
+  type ConsentItemDto,
+} from "./privacy-controls-panel";
 import { authClient } from "@/lib/auth/client";
 import { DATE_FORMATS } from "@/domains/identity/schemas";
 import { Button } from "@/components/ui/button";
@@ -61,6 +65,8 @@ interface SettingsClientProps {
   initialTimeFormat: "HOUR_12" | "HOUR_24";
   initialWeekStart: "MONDAY" | "SUNDAY" | "SATURDAY";
   initialSessions: SettingsSessionItem[];
+  initialConsents: ConsentItemDto[];
+  initialAuditLogs: AuditLogItemDto[];
 }
 
 export function SettingsClient(props: SettingsClientProps) {
@@ -194,7 +200,7 @@ export function SettingsClient(props: SettingsClientProps) {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
           Settings & privacy
@@ -438,37 +444,12 @@ export function SettingsClient(props: SettingsClientProps) {
           </Card>
         </TabsContent>
 
-        <TabsContent value="privacy" className="grid gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Export your data</CardTitle>
-              <CardDescription>
-                Download your identity, profile preferences, workspaces, and recent audit events as
-                JSON. Cross-domain export expands in Phase B5 as new modules land.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap items-center gap-3">
-              <Button asChild variant="secondary" size="sm">
-                <a href="/api/me/export" download>
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  Download account JSON export
-                </a>
-              </Button>
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/onboarding">Review onboarding preferences</Link>
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Account deletion (planned Phase B5)</CardTitle>
-              <CardDescription>
-                Full account deletion with documented cascade across tasks, finance, documents, and
-                embeddings lands in Phase B5 alongside the full privacy lifecycle.
-              </CardDescription>
-            </CardHeader>
-          </Card>
+        <TabsContent value="privacy">
+          <PrivacyControlsPanel
+            email={props.email}
+            initialConsents={props.initialConsents}
+            initialAuditLogs={props.initialAuditLogs}
+          />
         </TabsContent>
       </Tabs>
 

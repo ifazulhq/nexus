@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  BarChart3,
   Bell,
   BookOpen,
   Bot,
@@ -114,6 +115,13 @@ const MODULE_ITEMS: PaletteItem[] = [
     href: "/documents",
     group: "navigate",
     icon: <FolderOpen className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    id: "nav-analytics",
+    label: "Analytics",
+    href: "/analytics",
+    group: "navigate",
+    icon: <BarChart3 className="h-4 w-4" aria-hidden="true" />,
   },
   {
     id: "nav-notifications",
