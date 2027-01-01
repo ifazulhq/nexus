@@ -27,6 +27,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
+  Rocket,
   Search,
   Settings,
   ShieldAlert,
@@ -79,6 +80,7 @@ const PRIMARY_NAV: NavItem[] = [
   { label: "Documents", href: "/documents", icon: FolderOpen },
   { label: "Create Studio", href: "/create", icon: FilePlus2 },
   { label: "Actions", href: "/actions", icon: Zap },
+  { label: "Autopilot", href: "/autopilot", icon: Rocket },
 ];
 
 const SECONDARY_NAV_BASE: NavItem[] = [
