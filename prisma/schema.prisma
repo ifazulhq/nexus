@@ -149,6 +149,8 @@ model User {
   securityAnalyses        SecurityAnalysis[]       @relation("SecurityAnalysisOwner")
   billingSubscription     BillingSubscription?
   billingInvoices         BillingInvoice[]
+  autopilotScopeGrants    AutopilotScopeGrant[]    @relation("AutopilotScopeOwner")
+  autopilotRuns           AutopilotRun[]           @relation("AutopilotRunOwner")
 
   @@index([status])
   @@index([createdAt])
@@ -303,6 +305,8 @@ model Workspace {
   communicationContacts  CommunicationContact[]
   voiceTranscripts       VoiceTranscript[]
   securityAnalyses       SecurityAnalysis[]
+  autopilotScopeGrants   AutopilotScopeGrant[]
+  autopilotRuns          AutopilotRun[]
 
   @@index([ownerUserId])
   @@index([type])
@@ -2754,4 +2758,127 @@ model FeatureFlag {
   createdAt   DateTime @default(now())
 
   @@map("feature_flags")
+}
+
+// =============================================================================
+// Phase E1 — Autopilot Orchestrator, Browser Agent & Scoped File Agent
+// =============================================================================
+
+enum AutopilotMode {
+  ASK
+  PLAN
+  PREPARE
+  EXECUTE
+  MONITOR
+}
+
+enum AutopilotPermissionLevel {
+  READ
+  PREPARE
+  CONFIRMED_EXECUTION
+  SCOPED_AUTOMATION
+}
+
+enum AutopilotRunStatus {
+  CREATED
+  PLANNING
+  PLAN_READY
+  AWAITING_APPROVAL
+  RUNNING
+  PAUSED
+  VERIFYING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum AutopilotStepStatus {
+  PENDING
+  AWAITING_APPROVAL
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+  REJECTED
+}
+
+enum AutopilotRiskTier {
+  LOW
+  MODERATE
+  HIGH
+  CRITICAL
+}
+
+enum AutopilotScopeType {
+  DIRECTORY
+  DOMAIN
+}
+
+model AutopilotScopeGrant {
+  id              String                   @id @default(cuid())
+  workspaceId     String
+  ownerUserId     String
+  scopeType       AutopilotScopeType
+  scopeValue      String
+  permissionLevel AutopilotPermissionLevel @default(READ)
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime                 @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User      @relation("AutopilotScopeOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, ownerUserId, scopeType, scopeValue])
+  @@index([workspaceId, ownerUserId, revokedAt])
+  @@map("autopilot_scope_grants")
+}
+
+model AutopilotRun {
+  id                 String             @id @default(cuid())
+  workspaceId        String
+  ownerUserId        String
+  mode               AutopilotMode      @default(PREPARE)
+  requestText        String
+  planSummary        String?
+  status             AutopilotRunStatus @default(CREATED)
+  currentStepIndex   Int                @default(0)
+  verifiedResultJson Json?
+  errorMessage       String?
+  startedAt          DateTime?
+  endedAt            DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     User            @relation("AutopilotRunOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  steps     AutopilotStep[]
+
+  @@index([workspaceId, ownerUserId, status, createdAt])
+  @@map("autopilot_runs")
+}
+
+model AutopilotStep {
+  id                   String              @id @default(cuid())
+  runId                String
+  stepIndex            Int
+  toolName             String
+  description          String
+  inputJson            Json
+  riskTier             AutopilotRiskTier
+  requiresApproval     Boolean             @default(false)
+  approvalHash         String?
+  approvedAt           DateTime?
+  status               AutopilotStepStatus @default(PENDING)
+  outputJson           Json?
+  verificationNote     String?
+  injectionSignalsJson Json                @default("[]")
+  errorMessage         String?
+  startedAt            DateTime?
+  endedAt              DateTime?
+
+  run AutopilotRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, stepIndex])
+  @@index([runId, status])
+  @@map("autopilot_steps")
 }
